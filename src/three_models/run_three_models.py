@@ -43,22 +43,6 @@ GCIM_ORDINAL = {
     "3-C": 10,
 }
 
-# 1 = most integrated. GaWC publishes classes only, not GNC scores; cities in a class are tied.
-GAWC_CLASS_ORDINAL = {
-    "Alpha++": 1,
-    "Alpha+": 2,
-    "Alpha": 3,
-    "Alpha-": 4,
-    "Beta+": 5,
-    "Beta": 6,
-    "Beta-": 7,
-    "Gamma+": 8,
-    "Gamma": 9,
-    "Gamma-": 10,
-    "High Sufficiency": 11,
-    "Sufficiency": 12,
-}
-
 
 def load_step6():
     spec = importlib.util.spec_from_file_location(
@@ -252,71 +236,9 @@ def attach_visibility_and_overall(s_df: pd.DataFrame, vis: pd.DataFrame, dims: l
     return merged
 
 
-def write_gawc_diagnostics(
-    scored: pd.DataFrame,
-    city_cmp: pd.DataFrame,
-    mapped: dict[str, Any],
-    out_m: Path,
-    dims: list[dict],
-) -> None:
-    """Summarise mean S by GaWC class; write a per-dimension table."""
-    cmp = city_cmp.copy()
-    if "aps_core_S" not in cmp.columns:
-        cmp["aps_core_S"] = cmp["S_1"] + cmp["S_3"] + cmp["S_4"] + cmp["S_5"]
-    rows = []
-    for cls, sub in cmp.groupby("gawc_class", dropna=False):
-        rec = {
-            "gawc_class": cls,
-            "gawc_class_ordinal": GAWC_CLASS_ORDINAL.get(cls),
-            "n_cities": int(len(sub)),
-            "mean_overall_S": round(float(sub["overall_S"].mean()), 6),
-            "mean_aps_core_S": round(float(sub["aps_core_S"].mean()), 6),
-            "mean_pred_rank_S": round(float(sub["pred_rank_S"].mean()), 2),
-            "mean_pred_rank_aps_core": round(float(sub["pred_rank_aps_core"].mean()), 2)
-            if "pred_rank_aps_core" in sub.columns
-            else None,
-            "mean_S_accountancy": round(float(sub["S_1"].mean()), 4),
-            "mean_S_advertising": round(float(sub["S_2"].mean()), 4),
-            "mean_S_finance": round(float(sub["S_3"].mean()), 4),
-            "mean_S_law": round(float(sub["S_4"].mean()), 4),
-            "mean_S_consultancy": round(float(sub["S_5"].mean()), 4),
-            "cities": "; ".join(sorted(sub["city_name"].astype(str))),
-        }
-        rows.append(rec)
-    class_df = pd.DataFrame(rows).sort_values("gawc_class_ordinal", na_position="last")
-    class_df.to_csv(out_m / "class_mean_S.csv", index=False, encoding="utf-8-sig")
-
-    mmap = pd.read_csv(out_m / "topic_dimension_mapping_long.csv")
-    summary_rows = []
-    for d in dims:
-        did = d["dimension_id"]
-        s = scored[f"S_{did}"]
-        tsub = mmap[mmap["dimension_id"] == did]
-        top_topics = tsub.sort_values("M_kd", ascending=False).head(3)
-        ranked = scored.assign(_r=scored[f"pred_rank_S_{did}"]).sort_values("_r")
-        summary_rows.append(
-            {
-                "model": "gawc",
-                "dimension_id": did,
-                "dimension_name": d["name"],
-                "weight": d["weight"],
-                "mean_S": round(float(s.mean()), 4),
-                "mean_S_pct": round(float(s.mean()) * 100, 2),
-                "n_topics_mapped": int((tsub["M_kd"] > 0).sum()),
-                "n_fallback_topics": int(mapped.get("n_fallback", 0)),
-                "top_contributing_topics": "; ".join(
-                    f"{row.topic_label} ({row.M_kd:.2f})" for row in top_topics.itertuples()
-                ),
-                "top5_by_S": "; ".join(ranked.head(5)["city_name"].tolist()),
-                "bottom5_by_S": "; ".join(ranked.tail(5).iloc[::-1]["city_name"].tolist()),
-            }
-        )
-    pd.DataFrame(summary_rows).to_csv(out_m / "dimension_summary.csv", index=False, encoding="utf-8-sig")
-
-
 def load_official() -> dict[str, pd.DataFrame]:
     survey = OFFICIAL_SCORES_DIR
-    ox = pd.read_csv(survey / "04_oxford_economics_gci_2025_50cities.csv")
+    ox = pd.read_csv(survey / "01_oxford_economics_gci_2025_50cities.csv")
     ke = pd.read_csv(survey / "02_kearney_gci_gco_2025_50cities.csv")
     gc = pd.read_csv(survey / "03_gcim_2025_50cities.csv")
     for df in (ox, ke, gc):
@@ -363,45 +285,6 @@ def compare_model(model_id: str, scored: pd.DataFrame, official: pd.DataFrame, d
         add("overall_adjusted vs gcim_rating_ordinal", df["pred_rank_adjusted"], df["gcim_ordinal"], "")
         add("visibility_only vs gcim_rating_ordinal", df["pred_rank_visibility"], df["gcim_ordinal"], "")
 
-    if model_id == "gawc":
-        add(
-            "overall_S vs gawc_class_ordinal",
-            df["pred_rank_S"],
-            df["gawc_class_ordinal"],
-            "Equal-weight overall S is nearly constant after row-normalised TopicScore and M; ranks are not interpretable",
-        )
-        add("overall_adjusted vs gawc_class_ordinal", df["pred_rank_adjusted"], df["gawc_class_ordinal"], "Collapses to a visibility ranking")
-        add("visibility_only vs gawc_class_ordinal", df["pred_rank_visibility"], df["gawc_class_ordinal"], "")
-        add(
-            "overall_S vs published_list_ordinal",
-            df["pred_rank_S"],
-            df["published_list_ordinal"],
-            "Auxiliary: published list order, not an official rank",
-        )
-        # After equal-weight overall collapses: accountancy+finance+law+consultancy (drop advertising)
-        df["aps_core_S"] = df["S_1"] + df["S_3"] + df["S_4"] + df["S_5"]
-        df["pred_rank_aps_core"] = rank_desc(df["aps_core_S"])
-        add(
-            "aps_core excl. advertising vs gawc_class_ordinal",
-            df["pred_rank_aps_core"],
-            df["gawc_class_ordinal"],
-            "S_accountancy+finance+law+consultancy; advertising absorbs ~60% of the mass from culture topics",
-        )
-        add(
-            "aps_core excl. advertising vs published_list_ordinal",
-            df["pred_rank_aps_core"],
-            df["published_list_ordinal"],
-            "",
-        )
-        for d in dims:
-            did = d["dimension_id"]
-            add(
-                f"dim{did}_{d['name']} S-rank vs gawc_class_ordinal",
-                df[f"pred_rank_S_{did}"],
-                df["gawc_class_ordinal"],
-                "Per-dimension share of web semantics vs GaWC 2024 class order",
-            )
-
     if model_id == "oxford":
         mapping = [
             (1, "economics_rank"),
@@ -418,8 +301,8 @@ def compare_model(model_id: str, scored: pd.DataFrame, official: pd.DataFrame, d
                 "Within-sample rank order vs OEGCI global dimension ranks",
             )
 
-    score_for_map = df["aps_core_S"] if model_id == "gawc" and "aps_core_S" in df.columns else df["overall_S"]
-    official_for_map = df["published_list_ordinal"] if model_id == "gawc" else df["official_overall_rank"]
+    score_for_map = df["overall_S"]
+    official_for_map = df["official_overall_rank"]
     df["official_rank_in50"] = official_rank_in_sample(official_for_map)
     df["mapped_official_rank"] = quantile_map_score_to_ranks(score_for_map, official_for_map)
 
@@ -447,8 +330,6 @@ def compare_model(model_id: str, scored: pd.DataFrame, official: pd.DataFrame, d
             for c in ["gci_rank_2025", "gci_rank_2024", "gco_rank_2025"]
             if c in df.columns
         ]
-    if model_id == "gawc":
-        extra = ["gawc_class", "gawc_class_ordinal", "published_list_ordinal", "aps_core_S", "pred_rank_aps_core"]
     keep = [c for c in city_cols + extra + [f"S_{d['dimension_id']}" for d in dims] if c in df.columns]
     return df[keep], pd.DataFrame(metrics)
 
@@ -507,9 +388,11 @@ def refresh_official_comparisons(output_dir: Path, only: str) -> None:
         summary = json.loads(summary_path.read_text(encoding="utf-8"))
         summary["refresh_official_utc"] = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
         summary.setdefault("official_sources", {})
-        summary["official_sources"]["kearney"] = (
-            "data/official_scores/02_kearney_gci_gco_2025_50cities.csv"
-        )
+        summary["official_sources"] = {
+            "oxford": "data/official_scores/01_oxford_economics_gci_2025_50cities.csv",
+            "kearney": "data/official_scores/02_kearney_gci_gco_2025_50cities.csv",
+            "gcim": "data/official_scores/03_gcim_2025_50cities.csv",
+        }
         summary["kearney_official_rank"] = "GCI 2025 (158 cities)"
         summary["headline_spearman"] = metrics_all.loc[
             metrics_all["comparison"].isin(
@@ -672,66 +555,34 @@ def main() -> None:
 
         mapped["sens"].assign(model=model_id).to_csv(out_m / "tau_sensitivity.csv", index=False, encoding="utf-8-sig")
         print(f"  fallback topics (sim<tau all-zero -> argmax): {mapped['n_fallback']}")
-        headline_key = (
-            "aps_core excl. advertising vs gawc_class_ordinal" if model_id == "gawc" else "overall_S vs official_rank"
-        )
-        overall_row = metrics[metrics["comparison"] == headline_key].iloc[0]
-        print(f"  Spearman({headline_key}): {overall_row['spearman']}  n={overall_row['n']}")
-        if model_id == "gawc":
-            write_gawc_diagnostics(scored, city_cmp, mapped, out_m, dims)
+        overall_row = metrics[metrics["comparison"] == "overall_S vs official_rank"].iloc[0]
+        print(f"  Spearman(overall_S vs official_rank): {overall_row['spearman']}  n={overall_row['n']}")
 
     cmp_dir = args.output_dir / "comparison"
     cmp_dir.mkdir(parents=True, exist_ok=True)
     metrics_all = pd.concat(all_metrics, ignore_index=True)
     ran_ids = [m[0] for m in models]
-    gawc_only = ran_ids == ["gawc"]
 
-    if gawc_only:
-        metrics_all.to_csv(cmp_dir / "gawc_comparison_metrics.csv", index=False, encoding="utf-8-sig")
-        wide = pd.read_csv(args.output_dir / "gawc" / "city_vs_official.csv")
-        keep = wide[
-            [
-                "city_name",
-                "overall_S",
-                "pred_rank_S",
-                "pred_rank_adjusted",
-                "official_overall_rank",
-                "gawc_class",
-                "gawc_class_ordinal",
-                "published_list_ordinal",
-                "aps_core_S",
-                "pred_rank_aps_core",
-            ]
-        ].copy()
-        vis_small = vis[["city_name", "visibility_normalized"]].copy()
-        keep = keep.merge(vis_small, on="city_name", how="left")
-        keep.to_csv(cmp_dir / "gawc_city_ranks.csv", index=False, encoding="utf-8-sig")
-        for fname in ("class_mean_S.csv", "dimension_summary.csv"):
-            src = args.output_dir / "gawc" / fname
-            if src.exists():
-                pd.read_csv(src).to_csv(cmp_dir / f"gawc_{fname}", index=False, encoding="utf-8-sig")
-        summary_path = args.output_dir / "gawc" / "run_summary.json"
-    else:
-        metrics_all.to_csv(cmp_dir / "comparison_metrics_all.csv", index=False, encoding="utf-8-sig")
-        wide_parts = []
-        for model_id, _p, _l in models:
-            sub = pd.read_csv(args.output_dir / model_id / "city_vs_official.csv")
-            keep = sub[["city_name", "overall_S", "pred_rank_S", "pred_rank_adjusted", "official_overall_rank"]].copy()
-            keep.columns = [
-                "city_name",
-                f"{model_id}_overall_S",
-                f"{model_id}_pred_rank_S",
-                f"{model_id}_pred_rank_adj",
-                f"{model_id}_official_rank",
-            ]
-            wide_parts.append(keep)
-        wide = wide_parts[0]
-        for part in wide_parts[1:]:
-            wide = wide.merge(part, on="city_name", how="outer")
-        vis_small = vis[["city_name", "visibility_normalized"]].copy()
-        wide = wide.merge(vis_small, on="city_name", how="left")
-        wide.to_csv(cmp_dir / "city_ranks_three_models.csv", index=False, encoding="utf-8-sig")
-        summary_path = args.output_dir / "run_summary.json"
+    metrics_all.to_csv(cmp_dir / "comparison_metrics_all.csv", index=False, encoding="utf-8-sig")
+    wide_parts = []
+    for model_id, _p, _l in models:
+        sub = pd.read_csv(args.output_dir / model_id / "city_vs_official.csv")
+        keep = sub[["city_name", "overall_S", "pred_rank_S", "pred_rank_adjusted", "official_overall_rank"]].copy()
+        keep.columns = [
+            "city_name",
+            f"{model_id}_overall_S",
+            f"{model_id}_pred_rank_S",
+            f"{model_id}_pred_rank_adj",
+            f"{model_id}_official_rank",
+        ]
+        wide_parts.append(keep)
+    wide = wide_parts[0]
+    for part in wide_parts[1:]:
+        wide = wide.merge(part, on="city_name", how="outer")
+    vis_small = vis[["city_name", "visibility_normalized"]].copy()
+    wide = wide.merge(vis_small, on="city_name", how="left")
+    wide.to_csv(cmp_dir / "city_ranks_three_models.csv", index=False, encoding="utf-8-sig")
+    summary_path = args.output_dir / "run_summary.json"
 
     summary = {
         "run_timestamp_utc": datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S"),
@@ -754,7 +605,7 @@ def main() -> None:
             "gcim": "Economics 30% + Political 30% + Cultural+Tech 25% + Demographic 15%",
         },
         "official_sources": {
-            "oxford": "data/official_scores/04_oxford_economics_gci_2025_50cities.csv",
+            "oxford": "data/official_scores/01_oxford_economics_gci_2025_50cities.csv",
             "kearney": "data/official_scores/02_kearney_gci_gco_2025_50cities.csv",
             "gcim": "data/official_scores/03_gcim_2025_50cities.csv",
         },
@@ -763,9 +614,6 @@ def main() -> None:
                 [
                     "overall_S vs official_rank",
                     "overall_S vs gcim_rating_ordinal",
-                    "overall_S vs gawc_class_ordinal",
-                    "overall_S vs published_list_ordinal",
-                    "aps_core excl. advertising vs gawc_class_ordinal",
                 ]
             ),
             ["model", "comparison", "n", "spearman", "spearman_p", "kendall", "top10_overlap"],

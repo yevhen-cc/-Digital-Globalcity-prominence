@@ -37,7 +37,7 @@ src/                 # method scripts
   three_models/      # Oxford / Kearney / GCIM substitution
 configs/             # extraction rules and clustering YAML
 data/cities.csv      # 50-city list
-data/official_scores/  # compiled official ranks for those cities
+data/official_scores/  # 01 Oxford, 02 Kearney, 03 GCIM ranks for the 50 cities
 data/sample/         # tiny synthetic pages
 docs/PIPELINE.md     # commands
 ```

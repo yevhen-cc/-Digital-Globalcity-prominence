@@ -1,1 +1,1 @@
-# Downstream pipeline package (steps after document clustering + unit representation)
+# Helpers for LLM naming / translation settings.

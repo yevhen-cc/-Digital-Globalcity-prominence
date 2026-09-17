@@ -1,12 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Post-translation pipeline for en+local corpus (do NOT run until translate finishes).
+"""Post-translation pipeline for the English + local corpus.
 
 Steps:
-  extract → filter → contextual cluster → LLM name → two-source TopicScore
-  → visibility blend → topic-dim map → three models
+  extract → filter → contextual cluster → name → TopicScore
+  → visibility → label remaps → three models (τ=0.20, no Exclusion)
 
-Does not overwrite unit_ctx_minilm_v1 / unit_ctx_down_v1 / down_v2 /
-en_plus_local_v1 (untranslated extract).
+Does not overwrite other clustering or scoring run ids.
 """
 from __future__ import annotations
 
@@ -24,6 +23,7 @@ NINE = THREE_MODELS_DIR
 EXTRACT_ID = "en_plus_local_v1_translated"
 CLUSTER_ID = "unit_ctx_enlocal_tr_v1"
 DOWN_ID = "unit_ctx_enlocal_tr_down_v1"
+RELABEL_ID = "unit_ctx_enlocal_tr_down_relabel_v1"
 PAGES = ROOT / "data" / "corpus_en_plus_local_v1_translated" / "pages"
 REPORT = ROOT / "data" / "corpus_en_plus_local_v1_translated" / "translate_report.json"
 
@@ -76,6 +76,7 @@ def main() -> None:
     filtered = extract_dir / "units_filtered_modobj.jsonl"
     cluster = PIPE / "output" / "bertopic" / "runs" / CLUSTER_ID
     down = PIPE / "output" / "pipeline" / "runs" / DOWN_ID
+    relabel = PIPE / "output" / "pipeline" / "runs" / RELABEL_ID
     named = cluster / "topics_named_modobj.csv"
 
     stages = ["extract", "filter", "cluster", "name", "score", "models"]
@@ -153,6 +154,7 @@ def main() -> None:
             ]
         )
     if start <= 5:
+        run([py, str(SRC_DIR / "apply_topic_label_remaps.py")])
         run(
             [
                 py,
@@ -160,46 +162,38 @@ def main() -> None:
                 "--topics-named",
                 str(named),
                 "--run-id",
-                DOWN_ID,
+                RELABEL_ID,
             ]
         )
-        # optional 10-dim map (also refreshes topic_keywords_expanded.csv)
-        run(
-            [
-                py,
-                str(SRC_DIR / "pipeline" / "map_topics_to_dimensions.py"),
-                "--run-id",
-                DOWN_ID,
-            ]
-        )
-        viz = down / "viz_enlocal_tr"
+        viz = relabel / "viz_enlocal_tr"
         models_out = viz / "three_models"
         run(
             [
                 py,
                 str(NINE / "run_three_models.py"),
                 "--topics-merged",
-                str(down / "02_merged" / "topics_merged.csv"),
+                str(relabel / "02_merged" / "topics_merged.csv"),
                 "--topic-keywords",
-                str(down / "04_topic_dimension_mapping" / "topic_keywords_expanded.csv"),
+                str(relabel / "04_topic_dimension_mapping" / "topic_keywords_expanded.csv"),
                 "--assignments",
-                str(down / "02_merged" / "document_topic_assignments_merged.jsonl"),
+                str(relabel / "02_merged" / "document_topic_assignments_merged.jsonl"),
                 "--city-topic-scores",
-                str(down / "03_city_topic_scores" / "city_topic_scores.csv"),
+                str(relabel / "03_city_topic_scores" / "city_topic_scores.csv"),
                 "--visibility",
-                str(down / "05_city_dimension_scores" / "city_visibility.csv"),
+                str(relabel / "05_city_dimension_scores" / "city_visibility.csv"),
                 "--output-dir",
                 str(models_out),
                 "--only",
                 "oxford,kearney,gcim",
                 "--tau",
                 "0.20",
+                "--no-exclusion",
             ]
         )
         corr = viz / "correlation"
         reg = viz / "regression"
         sfx = "__enlocal_tr"
-        tag = f"enlocal_tr  ·  translated en+local  ·  {DOWN_ID}"
+        tag = f"enlocal_tr  ·  translated en+local  ·  {RELABEL_ID}"
         run_if_present(
             [
                 py,
@@ -249,7 +243,7 @@ def main() -> None:
                 tag,
             ]
         )
-        print("pipeline complete", cluster, down, viz)
+        print("pipeline complete", cluster, down, relabel, viz)
 
 
 if __name__ == "__main__":

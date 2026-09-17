@@ -1,8 +1,7 @@
 # -*- coding: utf-8 -*-
 """Sweep HDBSCAN on filtered impression units; pick best without a target K.
 
-Score = same unbiased formula as select_best_doc_clustering.py
-(SBERT silhouette + coverage + DBCV − size imbalance). No |n−37| or |n−30|.
+Score = SBERT silhouette + coverage + DBCV − size imbalance. No |n−37| or |n−30|.
 """
 from __future__ import annotations
 
@@ -19,11 +18,14 @@ import numpy as np
 sys.path.insert(0, str(SRC_DIR))
 
 from filter_units_modobj import is_boilerplate, load_city_parts  # noqa: E402
-from run_bertopic_units import load_cfg, load_units, unique_corpus  # noqa: E402
-from select_best_doc_clustering import metrics_for_labels  # noqa: E402
 from unit_ctx_common import (  # noqa: E402
+    MiniLMEncoder,
     build_embed_texts_for_units,
     encode_unit_mean_sentences,
+    load_cfg,
+    load_units,
+    metrics_for_labels,
+    unique_corpus,
 )
 
 
@@ -41,8 +43,6 @@ def hf_minilm_path(emb_name: str) -> Path:
 
 def encode_local(docs: list[str], model_name: str, batch_size: int) -> np.ndarray:
     """Mean-pool MiniLM from the local HF cache; skip SentenceTransformer Hub HEAD calls."""
-    from run_geo_ablation_bertopic import MiniLMEncoder
-
     path = hf_minilm_path(model_name)
     print(f"encode {len(docs)} units from local snapshot {path}", flush=True)
     enc = MiniLMEncoder(str(path))
@@ -174,11 +174,6 @@ def main() -> None:
     cfg = load_cfg(args.config)
     out_dir = OUTPUT_ROOT / "runs" / args.run_id
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "EXP").write_text(
-        f"EXP-004 arm={'B_contextual_unit' if args.embed_field == 'sentence' else 'A_isolated_unit'}\n",
-        encoding="utf-8",
-    )
-
     rows = load_units(args.units)
     n_in = len(rows)
     if not args.no_filter:

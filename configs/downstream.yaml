@@ -1,46 +1,7 @@
-# Downstream pipeline after document BERTopic + unit c-TF-IDF representation
-# Baseline inputs (best_mcs65)
+# LLM settings for topic naming and optional page translation.
 
-baseline:
-  topics_json: output/topic_repr_unit_ctfidf/runs/best_mcs65_eom_unit_ctfidf/topics.json
-  doc_assignments: output/doc_bertopic/runs/best_mcs65_eom/document_topic_assignments.jsonl
-  units_jsonl: output/latest/units.jsonl
-
-# Step 2: LLM merge
 merge:
-  target_k: 25
-  max_keywords: 20
   model_env: OPENAI_MODEL
   default_model: gpt-4o-mini
   temperature: 0.1
   sleep_seconds: 0.5
-  # name = original BERTopic id_kw1_kw2_... ; label = inductive theme name from LLM
-  name_before_merge: true
-  # Hard policy: never merge across domains (transport/food/heritage/art/...)
-  forbid_cross_domain: true
-  require_output_keys:
-    - merged_topic_ids
-    - same_domain
-    - reason
-    - new_topic_label
-    - new_topic_representation
-
-# Steps 3–5: page weights + city topic scores
-scoring:
-  rank_weight: log2   # w = 1 / log2(rank + 1)
-  expand_lineage: true
-  max_keywords_match: 30
-
-# Step 04: topic → dimension mapping (legacy folder 6)
-mapping:
-  dimensions: configs/dimensions.json   # provisional 10-dim ontology
-  embedding_model: sentence-transformers/all-MiniLM-L6-v2
-  tau: 0.30
-  top_n_dims: null
-  tau_grid: [0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45]
-
-# Step 05: city dimension scores + visibility (legacy folder 78)
-dimensions_scoring:
-  visibility_method: rank_weighted_text
-  # corpus for Visibility_c; falls back to assignments if missing
-  data_dir: ../legacy/1bert_topic_meaningful_adj/data/1last_data

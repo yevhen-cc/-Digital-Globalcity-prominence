@@ -17,7 +17,7 @@ from paths import REPO_ROOT as ROOT, PIPE_DIR as PIPE, SRC_DIR, CONFIGS_DIR, THR
 
 sys.path.insert(0, str(SRC_DIR / "pipeline"))
 
-from merge_topics_llm import load_cfg, parse_json, resolve_openai_settings  # noqa: E402
+from llm_settings import load_cfg, parse_json, resolve_openai_settings  # noqa: E402
 
 GENERIC_LABEL = {
     "cultural heritage", "urban experiences", "diverse urban", "historic urban",

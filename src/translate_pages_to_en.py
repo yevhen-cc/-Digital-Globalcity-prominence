@@ -20,7 +20,7 @@ from pathlib import Path
 from paths import REPO_ROOT as ROOT, PIPE_DIR as PIPE, SRC_DIR, CONFIGS_DIR, THREE_MODELS_DIR, CITIES_CSV, LEGACY_DIR, OFFICIAL_SCORES_DIR
 
 sys.path.insert(0, str(SRC_DIR / "pipeline"))
-from merge_topics_llm import load_cfg, resolve_openai_settings  # noqa: E402
+from llm_settings import load_cfg, resolve_openai_settings  # noqa: E402
 
 SYSTEM = """You translate city-related web page text into English.
 

@@ -133,45 +133,59 @@ def relabel_csv_file(path: Path, id_to_new: dict[int, str], old_to_new: dict[str
 
 def main() -> None:
     named = CLUSTER / "topics_named_modobj.csv"
-    applied: list[dict] = []
-    with named.open(encoding="utf-8-sig", newline="") as f:
-        for row in csv.DictReader(f):
-            old = (row.get("label") or "").strip()
-            if old in REMAPS:
-                applied.append(
-                    {
-                        "topic_id": int(row["topic_id"]),
-                        "old_label": old,
-                        "new_label": REMAPS[old],
-                        "n_occurrences": int(row.get("n_occurrences") or 0),
-                    }
-                )
-    if len(applied) != len(REMAPS):
-        have = {a["old_label"] for a in applied}
-        raise SystemExit(f"expected {len(REMAPS)} matches, got {sorted(have)}")
-
-    rows: list[dict] = []
     with named.open(encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
         fieldnames = list(reader.fieldnames or [])
-        for row in reader:
+        rows_in = list(reader)
+
+    inv = {v: k for k, v in REMAPS.items()}
+    applied: list[dict] = []
+    have_old = False
+    for row in rows_in:
+        lab = (row.get("label") or "").strip()
+        if lab in REMAPS:
+            have_old = True
+            applied.append(
+                {
+                    "topic_id": int(row["topic_id"]),
+                    "old_label": lab,
+                    "new_label": REMAPS[lab],
+                    "n_occurrences": int(row.get("n_occurrences") or 0),
+                }
+            )
+        elif lab in inv:
+            applied.append(
+                {
+                    "topic_id": int(row["topic_id"]),
+                    "old_label": inv[lab],
+                    "new_label": lab,
+                    "n_occurrences": int(row.get("n_occurrences") or 0),
+                }
+            )
+    if {a["old_label"] for a in applied} != set(REMAPS):
+        have = sorted({a["old_label"] for a in applied})
+        raise SystemExit(f"expected {len(REMAPS)} remaps, got {have}")
+
+    if have_old:
+        rows: list[dict] = []
+        for row in rows_in:
             old = (row.get("label") or "").strip()
             if old in REMAPS:
                 row["label"] = REMAPS[old]
             rows.append(row)
-    with named.open("w", encoding="utf-8-sig", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=fieldnames)
-        w.writeheader()
-        w.writerows(rows)
+        with named.open("w", encoding="utf-8-sig", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=fieldnames)
+            w.writeheader()
+            w.writerows(rows)
 
-    report_path = CLUSTER / "naming_modobj_report.json"
-    report = json.loads(report_path.read_text(encoding="utf-8"))
-    for item in report.get("labels") or []:
-        old = (item.get("label") or "").strip()
-        if old in REMAPS:
-            item["label"] = REMAPS[old]
-    report["manual_relabel_2026_08_31"] = applied
-    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        report_path = CLUSTER / "naming_modobj_report.json"
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        for item in report.get("labels") or []:
+            old = (item.get("label") or "").strip()
+            if old in REMAPS:
+                item["label"] = REMAPS[old]
+        report["manual_relabel_2026_08_31"] = applied
+        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
     # New run dirs + copy 03 / 05 / keywords extras
     for sub in (
@@ -206,14 +220,16 @@ def main() -> None:
         if src.is_file():
             shutil.copy2(src, NEW_RUN / "03_city_topic_scores" / src.name)
 
-    shutil.copy2(
-        SRC_TRENDS / "05_city_dimension_scores" / "city_visibility.csv",
-        NEW_RUN / "05_city_dimension_scores" / "city_visibility.csv",
-    )
-    shutil.copy2(
-        SRC_TRENDS / "05_city_dimension_scores" / "city_visibility_serp.csv",
-        NEW_RUN / "05_city_dimension_scores" / "city_visibility_serp.csv",
-    )
+    vis_src = SRC_TRENDS / "05_city_dimension_scores"
+    if not (vis_src / "city_visibility.csv").exists():
+        vis_src = SRC_DOWN / "05_city_dimension_scores"
+    vis_file = vis_src / "city_visibility.csv"
+    if not vis_file.exists():
+        raise SystemExit(f"missing visibility table: {vis_file}")
+    shutil.copy2(vis_file, NEW_RUN / "05_city_dimension_scores" / "city_visibility.csv")
+    serp = vis_src / "city_visibility_serp.csv"
+    if serp.exists():
+        shutil.copy2(serp, NEW_RUN / "05_city_dimension_scores" / "city_visibility_serp.csv")
 
     id_to_new = {a["topic_id"]: a["new_label"] for a in applied}
     old_to_new = {a["old_label"]: a["new_label"] for a in applied}

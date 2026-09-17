@@ -97,6 +97,12 @@ src/select_best_sentence_chunks.py
 src/represent_unit_ctfidf.py
 src/probe_unit_context_pairs.py
 src/eval_unit_clustering_run.py
+src/run_bertopic_units.py
+src/run_geo_ablation_bertopic.py
+src/select_best_doc_clustering.py
+src/pipeline/map_topics_to_dimensions.py
+src/pipeline/merge_topics_llm.py
+configs/dimensions.json
 src/export_chunk_keyword_topic_links.py
 src/build_trends_visibility.py
 src/build_trends_visibility_anchored.py

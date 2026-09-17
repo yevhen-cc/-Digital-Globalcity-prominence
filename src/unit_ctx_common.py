@@ -1,24 +1,308 @@
 # -*- coding: utf-8 -*-
-"""Shared helpers for EXP-004 contextual unit / sentence clustering."""
+"""Shared helpers for contextual unit / sentence clustering."""
 from __future__ import annotations
 
+import csv
+import json
 import re
 from collections import Counter, defaultdict
 from pathlib import Path
-from paths import REPO_ROOT as ROOT, PIPE_DIR as PIPE, SRC_DIR, CONFIGS_DIR, THREE_MODELS_DIR, CITIES_CSV, LEGACY_DIR, OFFICIAL_SCORES_DIR
+from typing import Any
 
+from paths import CITIES_CSV
 import numpy as np
+import yaml
+
+
+def load_cfg(path: Path) -> dict:
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def load_units(path: Path) -> list[dict]:
+    rows: list[dict] = []
+    with path.open(encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            rows.append(json.loads(line))
+    return rows
+
+
+def unique_corpus(
+    rows: list[dict],
+    min_unit_freq: int,
+    max_unique: int | None,
+) -> tuple[list[str], dict[str, int], list[dict]]:
+    """Return unique texts for clustering, freq map, and all occurrence rows."""
+    freq: Counter[str] = Counter()
+    for r in rows:
+        t = (r.get("unit_text") or "").strip()
+        if t:
+            freq[t.lower()] += 1
+
+    canon: dict[str, str] = {}
+    for r in rows:
+        t = (r.get("unit_text") or "").strip()
+        if not t:
+            continue
+        key = t.lower()
+        if key not in canon:
+            canon[key] = t
+
+    eligible = [k for k, c in freq.items() if c >= min_unit_freq]
+    eligible.sort(key=lambda k: (-freq[k], k))
+    if max_unique is not None:
+        eligible = eligible[:max_unique]
+
+    docs = [canon[k] for k in eligible]
+    return docs, dict(freq), rows
+
+
+def city_phrases_for_mask() -> list[str]:
+    phrases: list[str] = []
+    if CITIES_CSV.exists():
+        with CITIES_CSV.open(encoding="utf-8-sig", newline="") as f:
+            for row in csv.DictReader(f):
+                city = (row.get("City") or "").strip()
+                if not city:
+                    continue
+                phrases.append(city)
+                phrases.append(city.replace(" ", "_"))
+                phrases.append(city.replace(" ", ""))
+                ascii_city = (
+                    city.replace("ã", "a")
+                    .replace("á", "a")
+                    .replace("é", "e")
+                    .replace("ó", "o")
+                    .replace("ü", "u")
+                    .replace("São", "Sao")
+                )
+                if ascii_city != city:
+                    phrases.append(ascii_city)
+                    phrases.append(ascii_city.replace(" ", "_"))
+    aliases = [
+        "new york city",
+        "new york",
+        "nyc",
+        "manhattan",
+        "brooklyn",
+        "los angeles",
+        "abu dhabi",
+        "hong kong",
+        "kuala lumpur",
+        "tel aviv",
+        "sao paulo",
+        "são paulo",
+        "cape town",
+        "rio de janeiro",
+        "parisian",
+        "londoner",
+        "singaporean",
+        "emirati",
+        "uae",
+        "klcc",
+    ]
+    phrases.extend(aliases)
+    uniq: list[str] = []
+    seen: set[str] = set()
+    for p in sorted(phrases, key=len, reverse=True):
+        key = p.lower()
+        if len(p) < 3 or key in seen:
+            continue
+        seen.add(key)
+        uniq.append(p)
+    return uniq
+
+
+def mask_geo_text(text: str, city_phrases: list[str], place_phrases: list[str]) -> str:
+    out = text
+    for p in sorted(place_phrases, key=len, reverse=True):
+        out = re.sub(re.escape(p), "[PLACE]", out, flags=re.IGNORECASE)
+    for p in city_phrases:
+        if " " in p or "_" in p or len(p) >= 5:
+            out = re.sub(re.escape(p), "[CITY]", out, flags=re.IGNORECASE)
+        else:
+            out = re.sub(rf"\b{re.escape(p)}\b", "[CITY]", out, flags=re.IGNORECASE)
+    return out
+
+
+class MiniLMEncoder:
+    """Mean-pool MiniLM without SentenceTransformer AutoProcessor (HF offline)."""
+
+    def __init__(self, model_path: str):
+        import torch
+        from transformers import AutoModel, AutoTokenizer
+
+        self.torch = torch
+        self.tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True)
+        self.model = AutoModel.from_pretrained(model_path, local_files_only=True)
+        self.model.eval()
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.model.to(self.device)
+        self.max_seq_length = 256
+
+    def encode(
+        self,
+        sentences,
+        batch_size: int = 64,
+        show_progress_bar: bool = False,
+        normalize_embeddings: bool = True,
+        **kwargs,
+    ):
+        torch = self.torch
+        texts = list(sentences)
+        out = []
+        rng = range(0, len(texts), batch_size)
+        if show_progress_bar:
+            try:
+                from tqdm import tqdm
+
+                rng = tqdm(rng, desc="SBERT")
+            except Exception:
+                pass
+        for start in rng:
+            batch = texts[start : start + batch_size]
+            toks = self.tokenizer(
+                batch,
+                padding=True,
+                truncation=True,
+                max_length=self.max_seq_length,
+                return_tensors="pt",
+            )
+            toks = {k: v.to(self.device) for k, v in toks.items()}
+            with torch.no_grad():
+                hidden = self.model(**toks).last_hidden_state
+                mask = toks["attention_mask"].unsqueeze(-1).to(hidden.dtype)
+                pooled = (hidden * mask).sum(1) / mask.sum(1).clamp(min=1e-9)
+                if normalize_embeddings:
+                    pooled = torch.nn.functional.normalize(pooled, p=2, dim=1)
+            out.append(pooled.cpu().numpy())
+        return np.vstack(out) if out else np.zeros((0, 384), dtype=np.float32)
+
+
+def metrics_for_labels(
+    labels: np.ndarray,
+    emb_hi: np.ndarray,
+    emb_lo: np.ndarray,
+) -> dict[str, Any]:
+    from sklearn.metrics import silhouette_score
+
+    labels = np.asarray(labels)
+    n = len(labels)
+    n_out = int((labels == -1).sum())
+    outlier_ratio = n_out / n if n else 1.0
+    clustered = labels != -1
+    uniq = sorted(set(labels[clustered].tolist())) if clustered.any() else []
+    n_topics = len(uniq)
+
+    sizes = np.array([(labels == t).sum() for t in uniq], dtype=float) if uniq else np.array([])
+    if len(sizes):
+        size_cv = float(sizes.std() / sizes.mean()) if sizes.mean() > 0 else None
+        min_size = int(sizes.min())
+        max_size = int(sizes.max())
+        mega_ratio = float(sizes.max() / sizes.sum())
+    else:
+        size_cv, min_size, max_size, mega_ratio = None, 0, 0, 1.0
+
+    sil_hi = None
+    if clustered.sum() >= 20 and n_topics >= 2:
+        idx = np.where(clustered)[0]
+        if len(idx) > 4000:
+            rng = np.random.default_rng(42)
+            idx = rng.choice(idx, size=4000, replace=False)
+        try:
+            sil_hi = float(
+                silhouette_score(
+                    emb_hi[idx],
+                    labels[idx],
+                    metric="cosine",
+                    sample_size=min(len(idx), 2500),
+                )
+            )
+        except Exception:
+            sil_hi = None
+
+    sil_lo = None
+    if clustered.sum() >= 20 and n_topics >= 2:
+        idx = np.where(clustered)[0]
+        if len(idx) > 4000:
+            rng = np.random.default_rng(42)
+            idx = rng.choice(idx, size=4000, replace=False)
+        try:
+            sil_lo = float(
+                silhouette_score(
+                    emb_lo[idx],
+                    labels[idx],
+                    metric="euclidean",
+                    sample_size=min(len(idx), 2500),
+                )
+            )
+        except Exception:
+            sil_lo = None
+
+    dbcv = None
+    if clustered.sum() >= 20 and n_topics >= 2:
+        try:
+            from hdbscan.validity import validity_index
+
+            dbcv = float(validity_index(emb_lo.astype(np.float64), labels, metric="euclidean"))
+        except Exception as exc:
+            dbcv = None
+            dbcv_error = str(exc)
+        else:
+            dbcv_error = None
+    else:
+        dbcv_error = "too_few_clusters_or_points"
+
+    sil = sil_hi if sil_hi is not None else (sil_lo if sil_lo is not None else 0.0)
+    db = dbcv if dbcv is not None else 0.0
+    cv_pen = min(size_cv if size_cv is not None else 3.0, 3.0)
+    mega_pen = max(0.0, mega_ratio - 0.35)
+    if n_topics < 5:
+        extreme_pen = (5 - n_topics) * 0.15
+    elif n_topics > 150:
+        extreme_pen = (n_topics - 150) / 150 * 0.3
+    else:
+        extreme_pen = 0.0
+
+    score = (
+        2.0 * sil
+        + 1.5 * (1.0 - outlier_ratio)
+        + 1.0 * db
+        - 0.5 * cv_pen
+        - 1.0 * mega_pen
+        - extreme_pen
+    )
+
+    return {
+        "n_documents": n,
+        "n_topics": n_topics,
+        "n_outliers": n_out,
+        "outlier_ratio": round(outlier_ratio, 4),
+        "silhouette_sbert_cosine": round(sil_hi, 4) if sil_hi is not None else None,
+        "silhouette_umap_euclidean": round(sil_lo, 4) if sil_lo is not None else None,
+        "dbcv_umap": round(dbcv, 4) if dbcv is not None else None,
+        "dbcv_error": dbcv_error,
+        "min_topic_size": min_size,
+        "max_topic_size": max_size,
+        "topic_size_cv": round(size_cv, 4) if size_cv is not None else None,
+        "mega_topic_ratio": round(mega_ratio, 4),
+        "selection_score": round(float(score), 4),
+        "score_formula": (
+            "2*sil_sbert + 1.5*(1-outlier) + 1*DBCV "
+            "- 0.5*min(size_cv,3) - mega(>35%) - extreme_n_topics; "
+            "NO target topic count"
+        ),
+    }
+
 
 def load_city_mask_phrases() -> list[str]:
-    from run_geo_ablation_bertopic import city_phrases_for_mask
-
     return city_phrases_for_mask()
 
 
 def mask_cities_protect_unit(text: str, unit: str, city_phrases: list[str]) -> str:
     """Replace city names with [CITY]; keep the unit phrase itself intact."""
-    from run_geo_ablation_bertopic import mask_geo_text
-
     sent = (text or "").strip()
     u = (unit or "").strip()
     if not sent:
@@ -198,9 +482,6 @@ def build_unique_sentences(
     embed_texts = []
     for d in docs:
         if mask_cities:
-            # no single unit to protect; mask all cities
-            from run_geo_ablation_bertopic import mask_geo_text
-
             embed_texts.append(mask_geo_text(d, city_phrases, []))
         else:
             embed_texts.append(d)
