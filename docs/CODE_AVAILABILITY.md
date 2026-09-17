@@ -19,4 +19,4 @@ Longer form:
 
 Data-availability companion (if the journal splits the two):
 
-> **Data availability.** Fifty-city extracts of published GaWC, Kearney GCI, GCIM and Oxford Economics rankings are in the code repository (`data/official_scores/`), with source URLs in each file. Raw search pages and Google Trends series are available from the authors upon reasonable request.
+> **Data availability.** Fifty-city extracts of published Kearney GCI 2025, GCIM, and Oxford Economics rankings are in the code repository (`data/official_scores/`), with source URLs in each file. Raw search pages and Google Trends series are available from the authors upon reasonable request.

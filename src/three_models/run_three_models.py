@@ -320,22 +320,16 @@ def load_official() -> dict[str, pd.DataFrame]:
     survey = OFFICIAL_SCORES_DIR
     ox = pd.read_csv(survey / "04_oxford_economics_gci_2025_50cities.csv")
     ke = pd.read_csv(survey / "02_kearney_gci_gco_2025_50cities.csv")
-    ke24 = pd.read_csv(survey / "02_kearney_gci_gco_2024_50cities.csv")
     gc = pd.read_csv(survey / "03_gcim_2025_50cities.csv")
-    gw = pd.read_csv(survey / "01_gawc_2024_50cities.csv")
-    for df in (ox, ke, ke24, gc, gw):
+    for df in (ox, ke, gc):
         df.columns = [c.strip() for c in df.columns]
-    ke = ke.merge(ke24[["city", "gco_rank_2024"]], on="city", how="left")
     ox["official_overall_rank"] = pd.to_numeric(ox["overall_rank"], errors="coerce")
     for col in ["economics_rank", "human_capital_rank", "quality_of_life_rank", "environment_rank", "governance_rank"]:
         ox[col] = pd.to_numeric(ox[col], errors="coerce")
     ke["official_overall_rank"] = pd.to_numeric(ke["gci_rank_2025"], errors="coerce")
     gc["gcim_ordinal"] = gc["gcim_rating"].map(GCIM_ORDINAL)
     gc["official_overall_rank"] = pd.to_numeric(gc["global_rank_in_top150"], errors="coerce")
-    gw["gawc_class_ordinal"] = gw["gawc_class"].map(GAWC_CLASS_ORDINAL)
-    gw["official_overall_rank"] = gw["gawc_class_ordinal"]
-    gw["published_list_ordinal"] = pd.to_numeric(gw["published_list_ordinal"], errors="coerce")
-    return {"oxford": ox, "kearney": ke, "gcim": gc, "gawc": gw}
+    return {"oxford": ox, "kearney": ke, "gcim": gc}
 
 
 def compare_model(model_id: str, scored: pd.DataFrame, official: pd.DataFrame, dims: list[dict]) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -452,7 +446,7 @@ def compare_model(model_id: str, scored: pd.DataFrame, official: pd.DataFrame, d
     if model_id == "kearney":
         extra = [
             c
-            for c in ["gci_rank_2025", "gci_rank_2024", "gco_rank_2025", "gco_rank_2024"]
+            for c in ["gci_rank_2025", "gci_rank_2024", "gco_rank_2025"]
             if c in df.columns
         ]
     if model_id == "gawc":
@@ -518,7 +512,7 @@ def refresh_official_comparisons(output_dir: Path, only: str) -> None:
         summary["official_sources"]["kearney"] = (
             "data/official_scores/02_kearney_gci_gco_2025_50cities.csv"
         )
-        summary["kearney_official_rank"] = "GCI 2025 (158 cities); 2024 CSV retained separately"
+        summary["kearney_official_rank"] = "GCI 2025 (158 cities)"
         summary["headline_spearman"] = metrics_all.loc[
             metrics_all["comparison"].isin(
                 [
@@ -629,6 +623,9 @@ def main() -> None:
     vis = pd.read_csv(args.visibility)
     vis.columns = [c.strip() for c in vis.columns]
     official = load_official()
+    missing = [m[0] for m in models if m[0] not in official]
+    if missing:
+        raise SystemExit(f"official scores not in data/official_scores/: {missing}")
 
     all_metrics = []
     all_cities = []
@@ -758,16 +755,14 @@ def main() -> None:
             "overall_adjusted": "overall_S * Visibility'_c",
         },
         "weights": {
-            "oxford": "Economics 30% + Human Capital 25% + Quality of Life 25% + Environment 10% + Governance 10%（官方）",
-            "kearney": "Business 30% + Human Capital 30% + Information 15% + Culture 15% + Political 10%（官方 GCI）",
-            "gcim": "Economics 30% + Political 30% + Cultural+Tech 25% + Demographic 15%（研究假设）",
-            "gawc": "Accountancy 20% + Advertising 20% + Finance 20% + Law 20% + Management consultancy 20%（研究假设等权；官网无百分比权重，五行业进入同一互锁网络）",
+            "oxford": "Economics 30% + Human Capital 25% + Quality of Life 25% + Environment 10% + Governance 10%",
+            "kearney": "Business 30% + Human Capital 30% + Information 15% + Culture 15% + Political 10%",
+            "gcim": "Economics 30% + Political 30% + Cultural+Tech 25% + Demographic 15%",
         },
         "official_sources": {
             "oxford": "data/official_scores/04_oxford_economics_gci_2025_50cities.csv",
             "kearney": "data/official_scores/02_kearney_gci_gco_2025_50cities.csv",
             "gcim": "data/official_scores/03_gcim_2025_50cities.csv",
-            "gawc": "data/official_scores/01_gawc_2024_50cities.csv",
         },
         "headline_spearman": metrics_all.loc[
             metrics_all["comparison"].isin(
@@ -786,10 +781,6 @@ def main() -> None:
             "city_topic_scores": str(args.city_topic_scores),
             "visibility": str(args.visibility),
         },
-        "gawc_notes": (
-            "GaWC 2024 不公布 GNC 数值分，只公布 Alpha++…Sufficiency 等级。"
-            "overall_S 的等权合成是网页语义代理，不是互锁网络连通度 C_a。"
-        ),
     }
     with summary_path.open("w", encoding="utf-8") as f:
         json.dump(summary, f, ensure_ascii=False, indent=2)

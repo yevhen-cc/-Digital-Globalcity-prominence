@@ -15,7 +15,7 @@ status: active
 | --- | --- |
 | `data/cities.csv` | 50-city analysis list |
 | `data/sample/pages/` | Synthetic JSONL pages for a smoke test |
-| `data/official_scores/` | Derived official ranks for those 50 cities |
+| `data/official_scores/` | Oxford 2025, Kearney GCI 2025, and GCIM ranks for the 50 cities |
 
 ## Not in this repository
 
