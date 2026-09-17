@@ -1,0 +1,76 @@
+{
+  "run_timestamp_utc": "20260904_132051",
+  "tau": 0.2,
+  "top_n_dims": null,
+  "include_exclusion": false,
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "models_run": [
+    "oxford",
+    "kearney",
+    "gcim"
+  ],
+  "n_topics": 68,
+  "n_cities": 50,
+  "formulas": {
+    "M": "M_{k,d}=sim'_{k,d}/sum_d sim'_{k,d}, sim'=0 if sim<τ; 全零行回退 argmax",
+    "S": "S_{c,d}=sum_k TopicScore_{c,k} M_{k,d}",
+    "overall_S": "sum_d w_d S_{c,d}",
+    "overall_adjusted": "overall_S * Visibility'_c"
+  },
+  "weights": {
+    "oxford": "Economics 30% + Human Capital 25% + Quality of Life 25% + Environment 10% + Governance 10%（官方）",
+    "kearney": "Business 30% + Human Capital 30% + Information 15% + Culture 15% + Political 10%（官方 GCI）",
+    "gcim": "Economics 30% + Political 30% + Cultural+Tech 25% + Demographic 15%（研究假设）",
+    "gawc": "Accountancy 20% + Advertising 20% + Finance 20% + Law 20% + Management consultancy 20%（研究假设等权；官网无百分比权重，五行业进入同一互锁网络）"
+  },
+  "official_sources": {
+    "oxford": "research/survey/model_scores_50cities/04_oxford_economics_gci_2025_50cities.csv",
+    "kearney": "research/survey/model_scores_50cities/02_kearney_gci_gco_2025_50cities.csv",
+    "gcim": "research/survey/model_scores_50cities/03_gcim_2025_50cities.csv",
+    "gawc": "research/survey/model_scores_50cities/01_gawc_2024_50cities.csv"
+  },
+  "headline_spearman": [
+    {
+      "model": "oxford",
+      "comparison": "overall_S vs official_rank",
+      "n": 50,
+      "spearman": -0.0228,
+      "spearman_p": 0.8751,
+      "kendall": -0.0188,
+      "top10_overlap": 2
+    },
+    {
+      "model": "kearney",
+      "comparison": "overall_S vs official_rank",
+      "n": 50,
+      "spearman": -0.0876,
+      "spearman_p": 0.5451,
+      "kendall": -0.0629,
+      "top10_overlap": 2
+    },
+    {
+      "model": "gcim",
+      "comparison": "overall_S vs official_rank",
+      "n": 38,
+      "spearman": 0.257,
+      "spearman_p": 0.1193,
+      "kendall": 0.1737,
+      "top10_overlap": 3
+    },
+    {
+      "model": "gcim",
+      "comparison": "overall_S vs gcim_rating_ordinal",
+      "n": 50,
+      "spearman": 0.3452,
+      "spearman_p": 0.0141,
+      "kendall": 0.2437,
+      "top10_overlap": 2
+    }
+  ],
+  "inputs": {
+    "topics_merged": "impression_units\\output\\pipeline\\runs\\unit_ctx_enlocal_tr_down_relabel_v1\\02_merged\\topics_merged.csv",
+    "city_topic_scores": "impression_units\\output\\pipeline\\runs\\unit_ctx_enlocal_tr_down_relabel_v1\\03_city_topic_scores\\city_topic_scores.csv",
+    "visibility": "impression_units\\output\\pipeline\\runs\\unit_ctx_enlocal_tr_down_relabel_v1\\05_city_dimension_scores\\city_visibility_serp.csv"
+  },
+  "gawc_notes": "GaWC 2024 不公布 GNC 数值分，只公布 Alpha++…Sufficiency 等级。overall_S 的等权合成是网页语义代理，不是互锁网络连通度 C_a。"
+}

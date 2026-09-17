@@ -1,0 +1,57 @@
+为保证不同城市之间的结果可比，每个城市必须在完全一致的条件下进行搜索。建议固定并记录以下参数：
+
+参数	设置
+搜索引擎	Google Programmable Search / Custom Search JSON API
+搜索语言	English和当地语言
+搜索地区	固定为 United States 或 global setting
+个性化	通过 API 尽量控制，避免登录状态和个人历史影响
+搜索日期	记录具体采集日期，例如 2026 年 6 月
+搜索类型	organic web results only
+排除内容	ads, maps, knowledge panels, image packs, AI summaries
+每城结果数	top 100 links
+排名信息	保留每条结果的 rank
+URL	保留原始 URL
+title / snippet	仅作为元数据，不作为主分析文本
+
+城市查询词需要同时满足两个目标：
+第一，尽可能召回与目标城市相关的网页；
+第二，尽可能减少同名地点、体育队、名人、机场、大学、历史事件等非城市主体造成的干扰。
+因此，每个城市不应只保存一个简单城市名，而应建立标准化查询配置表。查询词通常应包含：
+城市名 + 国家或地区名 + city
+例如：
+London United Kingdom city
+而不是简单使用：
+London
+原因是简单城市名容易产生歧义，例如 London 可能指 London Ontario，Paris 可能指 Paris Texas，Phoenix 可能指神话、软件或品牌。
+
+
+
+1.抓取对象
+对每条 Google organic result 的 URL 抓取网页正文。研究对象不是整个网站，也不是网站域名，而是搜索结果链接指向的具体页面。
+因此，抓取单位为：
+one Google organic result URL = one target webpage
+如果同一 URL 在多个城市中出现，应保留其对应的城市、查询词和排名信息，因为同一网页在不同城市查询中的语义意义和搜索可见性可能不同。
+________________________________________
+2. 网页抓取字段
+建议保存以下字段：
+字段	内容
+city_id	城市 ID
+city_name	城市名
+query	查询词
+search_date	搜索日期
+rank	搜索结果排名
+url	网页链接
+domain	域名
+title	Google 返回标题
+snippet	Google 返回摘要
+html_status	是否成功访问
+raw_html	原始 HTML，可选
+clean_text	清洗后正文
+language	语言检测结果
+text_length	正文长度
+relevance_score	城市相关性分数
+topic_labels	LLM 或 BERTopic 主题标签
+dimension_scores	世界模型维度分数
+其中，title 和 snippet 仅作为元数据保留，用于人工检查和相关性辅助判断，不作为主题建模的主要文本来源。主分析文本应为 clean_text。
+
+

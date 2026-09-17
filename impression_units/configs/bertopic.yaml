@@ -1,0 +1,52 @@
+# BERTopic on Candidate Impression Units
+# Document = unique unit_text (phrase). Occurrences mapped after clustering.
+
+embedding_model: sentence-transformers/all-MiniLM-L6-v2
+embedding_batch_size: 64
+
+# Only unique phrases with at least this many occurrences enter clustering.
+# Hapax (freq=1) are assigned afterward via transform when possible.
+min_unit_freq: 2
+
+umap:
+  n_neighbors: 15
+  n_components: 5
+  min_dist: 0.0
+  metric: cosine
+  random_state: 42
+
+hdbscan:
+  # full_v2_sweep 选中 mcs80_eom（约 29 主题）；更细可改 40/60
+  min_cluster_size: 80
+  cluster_selection_method: eom
+  metric: euclidean
+  prediction_data: true
+
+# Optional small sweep (set enabled: true). Best run by selection_score.
+sweep:
+  enabled: false
+  grid:
+    - {min_cluster_size: 40, cluster_selection_method: eom}
+    - {min_cluster_size: 60, cluster_selection_method: eom}
+    - {min_cluster_size: 80, cluster_selection_method: eom}
+    - {min_cluster_size: 100, cluster_selection_method: eom}
+
+# 第4步：代表性关键词 = 完整 impression unit（adj+noun 短语）
+# unit_ctfidf = 整条短语作为一个 token 做 c-TF-IDF（可选按出现次数加权）
+# unit_freq   = 主题内按出现频次排序（不用 c-TF-IDF）
+representation:
+  mode: unit_ctfidf
+  # 更新表征时按语料出现次数加权（避免“每个短语只出现1次”导致 c-TF-IDF 只看稀有度）
+  weight_by_occurrence: true
+  max_weight: 30
+
+vectorizer:
+  # 仅在 mode=word_ngrams 时使用；unit_* 模式忽略
+  ngram_range: [1, 2]
+  min_df: 1
+  max_df: 1.0
+
+top_n_words: 20
+top_n_units_per_topic: 20
+calculate_probabilities: false
+save_model: true

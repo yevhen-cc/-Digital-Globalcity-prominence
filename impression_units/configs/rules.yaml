@@ -1,0 +1,285 @@
+# Candidate Impression Unit extraction rules
+# Pure-Python rules (no spaCy/NLTK required)
+
+min_chars_page: 300
+min_tokens: 2
+max_tokens: 4
+
+# Seed adjectives commonly used in city-impression phrases.
+# Used only to build adj+noun units; bare adjectives are NOT emitted.
+impression_adjectives:
+  - historic
+  - historical
+  - romantic
+  - vibrant
+  - modern
+  - contemporary
+  - traditional
+  - cultural
+  - iconic
+  - scenic
+  - coastal
+  - urban
+  - suburban
+  - cosmopolitan
+  - multicultural
+  - diverse
+  - lively
+  - bustling
+  - quiet
+  - peaceful
+  - charming
+  - elegant
+  - luxurious
+  - affordable
+  - expensive
+  - efficient
+  - public
+  - private
+  - global
+  - international
+  - financial
+  - commercial
+  - industrial
+  - residential
+  - colonial
+  - medieval
+  - ancient
+  - religious
+  - artistic
+  - culinary
+  - gastronomic
+  - tropical
+  - temperate
+  - humid
+  - sunny
+  - rainy
+  - green
+  - sustainable
+  - futuristic
+  - panoramic
+  - picturesque
+  - spectacular
+  - stunning
+  - beautiful
+  - famous
+  - popular
+  - local
+  - authentic
+  - unique
+  - grand
+  - narrow
+  - wide
+  - tall
+  - dense
+  - spacious
+  - crowded
+  - walkable
+  - nightlife
+  - outdoor
+  - indoor
+  - underground
+  - waterfront
+  - riverside
+  - downtown
+  - upscale
+  - trendy
+  - creative
+  - dynamic
+  - thriving
+  - safe
+  - friendly
+  - welcoming
+  - gothic
+  - baroque
+  - neoclassical
+  - islamic
+  - jewish
+  - christian
+  - indigenous
+  - aboriginal
+  - royal
+  - imperial
+  - municipal
+  - civic
+  - academic
+  - educational
+  - medical
+  - digital
+  - smart
+  - clean
+  - polluted
+  - congested
+  - pedestrian
+  - bicycle
+  - electric
+  - high-end
+  - low-cost
+  - world-class
+  - open-air
+  - tree-lined
+  - well-preserved
+  - fast-growing
+
+# Common content nouns / noun heads for noun+noun units
+# (kept short; pattern also accepts unknown alphabetic heads after adjectives)
+content_nouns:
+  - architecture
+  - atmosphere
+  - skyline
+  - waterfront
+  - harbor
+  - harbour
+  - beach
+  - street
+  - streets
+  - food
+  - cuisine
+  - market
+  - markets
+  - museum
+  - museums
+  - gallery
+  - galleries
+  - park
+  - parks
+  - garden
+  - gardens
+  - district
+  - districts
+  - neighborhood
+  - neighbourhood
+  - quarter
+  - center
+  - centre
+  - hub
+  - industry
+  - industries
+  - economy
+  - tourism
+  - culture
+  - heritage
+  - landmark
+  - landmarks
+  - monument
+  - monuments
+  - building
+  - buildings
+  - skyscraper
+  - skyscrapers
+  - tower
+  - towers
+  - bridge
+  - bridges
+  - transport
+  - transportation
+  - transit
+  - metro
+  - subway
+  - railway
+  - airport
+  - port
+  - nightlife
+  - cafe
+  - cafes
+  - restaurant
+  - restaurants
+  - shopping
+  - mall
+  - boulevard
+  - avenue
+  - square
+  - plaza
+  - cathedral
+  - temple
+  - mosque
+  - church
+  - university
+  - campus
+  - stadium
+  - arena
+  - festival
+  - festivals
+  - art
+  - music
+  - scene
+  - lifestyle
+  - community
+  - population
+  - skyline
+  - landscape
+  - climate
+  - weather
+  - infrastructure
+  - skyline
+  - boulevard
+  - promenade
+  - marina
+  - campus
+  - skyline
+
+shell_adjectives:
+  - best
+  - great
+  - good
+  - nice
+  - amazing
+  - awesome
+  - wonderful
+  - excellent
+  - perfect
+  - super
+  - real
+  - "true"
+  - major
+  - main
+
+noise_phrases:
+  - privacy policy
+  - terms of service
+  - cookie policy
+  - click here
+  - learn more
+  - read more
+  - stock photo
+  - stock image
+  - all rights reserved
+  - sign up
+  - log in
+  - subscribe now
+  - authentic visuals
+  - visuals sourced
+  - royalty free
+  - free stock
+
+# Exact units to drop (too empty / not impression-like)
+blocked_units:
+  - wide range
+  - wide variety
+  - sunny day
+  - beautiful city
+  - modern city
+  - popular destination
+  - beautiful travel image
+  - travel image
+  - downtown area
+  - urban area
+  - local government
+
+
+blocked_tokens:
+  - http
+  - https
+  - www
+  - html
+  - pdf
+  - jpg
+  - png
+  - copyright
+  - cookie
+  - cookies
+  - newsletter
+  - subscribe
+  - javascript
+  - login
+  - signup

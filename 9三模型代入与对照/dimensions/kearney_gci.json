@@ -1,0 +1,57 @@
+[
+  {
+    "dimension_id": 1,
+    "key": "business_activity",
+    "name": "Business Activity",
+    "name_zh": "商业活动",
+    "weight": 0.30,
+    "definition": "Kearney Global Cities Index dimension for capital flows, market dynamics, and the presence of major global companies in the metropolitan area.",
+    "inclusion": "Fortune 500 firms, top global services firms, capital markets, air freight, sea freight, ICCA conferences, unicorn companies, corporate presence, trade and logistics of capital and goods.",
+    "exclusion": "Museums and sporting events as culture, universities as human capital, news bureaus as information exchange, embassies as political engagement.",
+    "keywords": ["business", "Fortune 500", "capital markets", "freight", "trade", "unicorn", "conference", "services firms", "company", "investment", "commerce", "headquarters"]
+  },
+  {
+    "dimension_id": 2,
+    "key": "human_capital",
+    "name": "Human Capital",
+    "name_zh": "人力资本",
+    "weight": 0.30,
+    "definition": "Education levels and human mobility: the city's ability to attract, educate, and retain internationally mobile talent.",
+    "inclusion": "Foreign-born population, top universities, tertiary degree holders, international students, international schools, medical universities, ease of entry and immigration openness.",
+    "exclusion": "Freight and capital markets, museums, internet infrastructure, think tanks and embassies.",
+    "keywords": ["human capital", "university", "education", "talent", "foreign-born", "international students", "immigration", "tertiary", "schools", "mobility", "skills"]
+  },
+  {
+    "dimension_id": 3,
+    "key": "information_exchange",
+    "name": "Information Exchange",
+    "name_zh": "信息交流",
+    "weight": 0.15,
+    "definition": "Access to information through internet and other media, plus digital infrastructure that enables global information flows.",
+    "inclusion": "News agency bureaus, broadband subscribers, freedom of expression, online presence, internet speed, data center presence, media connectivity, digital infrastructure.",
+    "exclusion": "Universities as education, cultural events, political conferences, sea freight, museums.",
+    "keywords": ["information", "internet", "broadband", "media", "news", "data center", "digital", "online", "connectivity", "freedom of expression", "network"]
+  },
+  {
+    "dimension_id": 4,
+    "key": "cultural_experience",
+    "name": "Cultural Experience",
+    "name_zh": "文化体验",
+    "weight": 0.15,
+    "definition": "Access to museums, cultural events, major sporting events, and other globally visible cultural amenities.",
+    "inclusion": "Museums, visual and performing arts, sporting events, international travelers, culinary offerings, sister cities, festivals, cultural venues.",
+    "exclusion": "Think tanks and embassies, universities as talent, capital markets, data centers.",
+    "keywords": ["culture", "museum", "arts", "sport", "festival", "travelers", "culinary", "sister cities", "performing arts", "events", "tourism"]
+  },
+  {
+    "dimension_id": 5,
+    "key": "political_engagement",
+    "name": "Political Engagement",
+    "name_zh": "政治事务",
+    "weight": 0.10,
+    "definition": "Political events, think tanks, embassies, and institutions with global civic reach that mark a city as a political hub.",
+    "inclusion": "Embassies and consulates, think tanks, international organizations, political conferences, local institutions with global reach, diplomacy, global governance venues.",
+    "exclusion": "Corporate headquarters as business, universities as human capital, museums as culture, internet speed as information exchange.",
+    "keywords": ["embassy", "consulate", "think tank", "international organization", "diplomacy", "political", "conference", "governance", "UN", "policy"]
+  }
+]

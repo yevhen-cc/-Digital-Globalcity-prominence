@@ -1,0 +1,18 @@
+{
+  "n_docs": 5952,
+  "n_clusters": 48,
+  "n_geo_clusters": 44,
+  "mean_top_city_share": 0.9295104166666667,
+  "median_top_city_share": 0.9821500000000001,
+  "n_kw_slots": 960,
+  "n_unique_top20": 639,
+  "n_unique_top10": 340,
+  "n_named": 48,
+  "n_merged": 37,
+  "n_merge_steps": 11,
+  "stop_reason": "stopped_no_valid_same_domain_merge: no valid same-domain merge found; last_error=cross-domain forbidden: heritage vs art",
+  "n_final_from_multi_source": 2,
+  "mega_topic_sources": 11,
+  "xlsx": "E:\\code\\cyy\\OnlineCityWorld\\impression_units\\output\\pipeline\\runs\\down_v2\\appendix_k37_process\\k37_process_appendix.xlsx",
+  "csv_dir": "E:\\code\\cyy\\OnlineCityWorld\\impression_units\\output\\pipeline\\runs\\down_v2\\appendix_k37_process"
+}

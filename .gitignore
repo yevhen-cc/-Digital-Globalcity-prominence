@@ -1,0 +1,79 @@
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets — never commit
+.env
+**/.env
+!.env.example
+!**/.env.example
+
+# Caches and local tools
+.cache/
+huggingface/
+nltk_data/
+**/nltk_data/
+node_modules/
+.cursor/
+.idea/
+.vscode/
+*.log
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Large corpora, crawls, and model dumps
+data/corpus_*/
+data/analysis_ready*/
+data/在线关注度/
+data/processed/
+**/1last_data/
+**/*.zip
+**/*.parquet
+**/*.pkl
+**/*.pt
+**/*.safetensors
+**/*.bin
+**/bertopic_model*/
+**/llm_cache/
+translation_cache.jsonl
+**/*.jsonl
+!data/sample/**/*.jsonl
+
+# Pipeline run dumps (full embeddings, jsonl assignments, HTML)
+**/output/
+**/runs/
+impression_units/output/
+research/experiments/**/output/
+research/experiments/**/runs/
+
+# Lab-only notes and third-party report text
+context/
+research/notes/
+research/survey/raw/
+research/survey/2026-09-14-eccv-2026.md
+research/survey/2026-09-14-eccv-2026-spatial.md
+research/reports/si_topic_pipeline/package-lock.json
+
+# Office binaries and generated figures
+*.docx
+*.xlsx
+*.png
+*.pdf
+*.html
+
+# Keep the public sample corpus
+!data/sample/
+!data/sample/**
+!data/sample/**/*.jsonl

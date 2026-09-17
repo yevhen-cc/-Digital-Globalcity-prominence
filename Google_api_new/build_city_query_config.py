@@ -1,0 +1,463 @@
+"""Generate standardized city query config from city list CSV."""
+import csv
+from pathlib import Path
+
+ROOT = Path(__file__).parent
+INPUT = ROOT / "city_intersection_top150_plus_africa_sa.csv"
+OUTPUT = ROOT / "city_query_config.csv"
+
+# Per-city overrides: country, alt query, aliases, exclusions, spatial_unit, notes
+CITY_META = {
+    "Abu Dhabi": {
+        "country_or_region": "United Arab Emirates",
+        "alternative_query_1": "Abu Dhabi emirate city",
+        "aliases": "Abu Dhabi",
+        "exclusion_terms": "Abu Dhabi airport only; Etihad only",
+        "spatial_unit": "city",
+        "notes": "UAE capital emirate",
+    },
+    "Atlanta": {
+        "country_or_region": "United States",
+        "alternative_query_1": "Metro Atlanta city",
+        "aliases": "Atlanta; Metro Atlanta",
+        "exclusion_terms": "Atlanta Georgia suburbs only; Atlanta Hawks only",
+        "spatial_unit": "metro",
+        "notes": "Georgia state capital",
+    },
+    "Barcelona": {
+        "country_or_region": "Spain",
+        "alternative_query_1": "Barcelona Catalonia city",
+        "aliases": "Barcelona",
+        "exclusion_terms": "FC Barcelona only; Barcelona airport only",
+        "spatial_unit": "city",
+        "notes": "Catalonia regional capital",
+    },
+    "Berlin": {
+        "country_or_region": "Germany",
+        "alternative_query_1": "Berlin Germany capital city",
+        "aliases": "Berlin",
+        "exclusion_terms": "Berlin Wall history only; Berlin airport only",
+        "spatial_unit": "city-state",
+        "notes": "German federal city-state",
+    },
+    "Boston": {
+        "country_or_region": "United States",
+        "alternative_query_1": "Greater Boston city",
+        "aliases": "Boston; Greater Boston",
+        "exclusion_terms": "Boston Massachusetts suburbs only; Boston Celtics only",
+        "spatial_unit": "metro",
+        "notes": "Massachusetts state capital",
+    },
+    "Brussels": {
+        "country_or_region": "Belgium",
+        "alternative_query_1": "Brussels capital region city",
+        "aliases": "Brussels; Bruxelles",
+        "exclusion_terms": "EU institutions only; Brussels airport only",
+        "spatial_unit": "city-region",
+        "notes": "Belgian and EU capital region",
+    },
+    "Budapest": {
+        "country_or_region": "Hungary",
+        "alternative_query_1": "Budapest Hungary capital city",
+        "aliases": "Budapest",
+        "exclusion_terms": "Budapest airport only",
+        "spatial_unit": "city",
+        "notes": "Hungarian capital",
+    },
+    "Charlotte": {
+        "country_or_region": "United States",
+        "alternative_query_1": "Charlotte North Carolina city",
+        "aliases": "Charlotte; Charlotte NC",
+        "exclusion_terms": "Charlotte North Carolina suburbs only; Charlotte Hornets only",
+        "spatial_unit": "city",
+        "notes": "North Carolina largest city",
+    },
+    "Chicago": {
+        "country_or_region": "United States",
+        "alternative_query_1": "Chicago Illinois city",
+        "aliases": "Chicago; Chicagoland",
+        "exclusion_terms": "Chicago Illinois suburbs only; Chicago Bears only",
+        "spatial_unit": "metro",
+        "notes": "Illinois largest city",
+    },
+    "Copenhagen": {
+        "country_or_region": "Denmark",
+        "alternative_query_1": "Copenhagen Denmark capital city",
+        "aliases": "Copenhagen; København",
+        "exclusion_terms": "Copenhagen airport only",
+        "spatial_unit": "city",
+        "notes": "Danish capital",
+    },
+    "Dubai": {
+        "country_or_region": "United Arab Emirates",
+        "alternative_query_1": "Dubai emirate city",
+        "aliases": "Dubai",
+        "exclusion_terms": "Dubai airport only; Emirates airline only",
+        "spatial_unit": "city",
+        "notes": "UAE emirate and global hub",
+    },
+    "Dublin": {
+        "country_or_region": "Ireland",
+        "alternative_query_1": "Dublin Ireland capital city",
+        "aliases": "Dublin",
+        "exclusion_terms": "Dublin Ohio; Dublin California; Dublin airport only",
+        "spatial_unit": "city",
+        "notes": "Irish capital",
+    },
+    "Geneva": {
+        "country_or_region": "Switzerland",
+        "alternative_query_1": "Geneva Switzerland city",
+        "aliases": "Geneva; Genève",
+        "exclusion_terms": "Geneva Conventions only; Geneva airport only",
+        "spatial_unit": "city",
+        "notes": "Swiss global city",
+    },
+    "Helsinki": {
+        "country_or_region": "Finland",
+        "alternative_query_1": "Helsinki Finland capital city",
+        "aliases": "Helsinki",
+        "exclusion_terms": "Helsinki airport only",
+        "spatial_unit": "city",
+        "notes": "Finnish capital",
+    },
+    "Hong Kong": {
+        "country_or_region": "Hong Kong",
+        "alternative_query_1": "Hong Kong SAR city",
+        "aliases": "Hong Kong; HK",
+        "exclusion_terms": "Hong Kong Disneyland only; Hong Kong airport only",
+        "spatial_unit": "city-state",
+        "notes": "Special Administrative Region",
+    },
+    "Houston": {
+        "country_or_region": "United States",
+        "alternative_query_1": "Houston Texas city",
+        "aliases": "Houston; Greater Houston",
+        "exclusion_terms": "Houston Texas suburbs only; Houston Rockets only",
+        "spatial_unit": "metro",
+        "notes": "Texas largest city",
+    },
+    "Istanbul": {
+        "country_or_region": "Turkey",
+        "alternative_query_1": "Istanbul Turkey city",
+        "aliases": "Istanbul; Constantinople",
+        "exclusion_terms": "Istanbul airport only; Byzantine history only",
+        "spatial_unit": "metro",
+        "notes": "Turkey's largest city",
+    },
+    "Kuala Lumpur": {
+        "country_or_region": "Malaysia",
+        "alternative_query_1": "Kuala Lumpur Malaysia city",
+        "aliases": "Kuala Lumpur; KL",
+        "exclusion_terms": "Kuala Lumpur airport only; Petronas Towers only",
+        "spatial_unit": "city",
+        "notes": "Malaysian capital",
+    },
+    "Lisbon": {
+        "country_or_region": "Portugal",
+        "alternative_query_1": "Lisbon Portugal capital city",
+        "aliases": "Lisbon; Lisboa",
+        "exclusion_terms": "Lisbon airport only; Lisbon Treaty only",
+        "spatial_unit": "city",
+        "notes": "Portuguese capital",
+    },
+    "London": {
+        "country_or_region": "United Kingdom",
+        "alternative_query_1": "Greater London city",
+        "aliases": "London; Greater London",
+        "exclusion_terms": "London Ontario; London UK airport only; LSE only",
+        "spatial_unit": "city-region",
+        "notes": "Greater London content retained",
+    },
+    "Los Angeles": {
+        "country_or_region": "United States",
+        "alternative_query_1": "Los Angeles California city",
+        "aliases": "Los Angeles; LA",
+        "exclusion_terms": "Los Angeles suburbs only; Hollywood only; LA Lakers only",
+        "spatial_unit": "metro",
+        "notes": "California largest city",
+    },
+    "Madrid": {
+        "country_or_region": "Spain",
+        "alternative_query_1": "Madrid Spain capital city",
+        "aliases": "Madrid",
+        "exclusion_terms": "Real Madrid only; Madrid airport only",
+        "spatial_unit": "city",
+        "notes": "Spanish capital",
+    },
+    "Melbourne": {
+        "country_or_region": "Australia",
+        "alternative_query_1": "Melbourne Victoria city",
+        "aliases": "Melbourne",
+        "exclusion_terms": "Melbourne Florida; Melbourne airport only; AFL only",
+        "spatial_unit": "metro",
+        "notes": "Victoria state capital",
+    },
+    "Miami": {
+        "country_or_region": "United States",
+        "alternative_query_1": "Miami Florida city",
+        "aliases": "Miami; Greater Miami",
+        "exclusion_terms": "Miami Florida suburbs only; Miami Heat only",
+        "spatial_unit": "metro",
+        "notes": "South Florida hub",
+    },
+    "Milan": {
+        "country_or_region": "Italy",
+        "alternative_query_1": "Milan Italy city",
+        "aliases": "Milan; Milano",
+        "exclusion_terms": "AC Milan only; Inter Milan only; Milan airport only",
+        "spatial_unit": "metro",
+        "notes": "Northern Italy economic hub",
+    },
+    "Munich": {
+        "country_or_region": "Germany",
+        "alternative_query_1": "Munich Bavaria city",
+        "aliases": "Munich; München",
+        "exclusion_terms": "Bayern Munich only; Munich airport only; Oktoberfest only",
+        "spatial_unit": "city",
+        "notes": "Bavaria state capital",
+    },
+    "New York": {
+        "country_or_region": "United States",
+        "alternative_query_1": "New York City",
+        "aliases": "New York; New York City; NYC",
+        "exclusion_terms": "New York State only; upstate New York; NY Yankees only",
+        "spatial_unit": "metro",
+        "notes": "NYC metro focus",
+    },
+    "Oslo": {
+        "country_or_region": "Norway",
+        "alternative_query_1": "Oslo Norway capital city",
+        "aliases": "Oslo",
+        "exclusion_terms": "Oslo airport only; Oslo Accords only",
+        "spatial_unit": "city",
+        "notes": "Norwegian capital",
+    },
+    "Paris": {
+        "country_or_region": "France",
+        "alternative_query_1": "Paris France capital city",
+        "aliases": "Paris",
+        "exclusion_terms": "Paris Texas; Paris Hilton; Paris airport only",
+        "spatial_unit": "metro",
+        "notes": "French capital",
+    },
+    "Philadelphia": {
+        "country_or_region": "United States",
+        "alternative_query_1": "Philadelphia Pennsylvania city",
+        "aliases": "Philadelphia; Philly",
+        "exclusion_terms": "Philadelphia suburbs only; Philadelphia 76ers only",
+        "spatial_unit": "metro",
+        "notes": "Pennsylvania largest city",
+    },
+    "Phoenix": {
+        "country_or_region": "United States",
+        "alternative_query_1": "Phoenix Arizona city",
+        "aliases": "Phoenix",
+        "exclusion_terms": "phoenix mythology; Phoenix software; Phoenix Suns only; Phoenix Arizona suburbs only",
+        "spatial_unit": "metro",
+        "notes": "Arizona state capital",
+    },
+    "Prague": {
+        "country_or_region": "Czech Republic",
+        "alternative_query_1": "Prague Czechia capital city",
+        "aliases": "Prague; Praha",
+        "exclusion_terms": "Prague airport only",
+        "spatial_unit": "city",
+        "notes": "Czech capital",
+    },
+    "Riyadh": {
+        "country_or_region": "Saudi Arabia",
+        "alternative_query_1": "Riyadh Saudi Arabia city",
+        "aliases": "Riyadh",
+        "exclusion_terms": "Riyadh airport only",
+        "spatial_unit": "city",
+        "notes": "Saudi capital",
+    },
+    "Rome": {
+        "country_or_region": "Italy",
+        "alternative_query_1": "Rome Italy capital city",
+        "aliases": "Rome; Roma",
+        "exclusion_terms": "Ancient Rome only; AS Roma only; Rome airport only",
+        "spatial_unit": "city",
+        "notes": "Italian capital",
+    },
+    "Seattle": {
+        "country_or_region": "United States",
+        "alternative_query_1": "Seattle Washington city",
+        "aliases": "Seattle; Greater Seattle",
+        "exclusion_terms": "Seattle Washington suburbs only; Seattle Seahawks only",
+        "spatial_unit": "metro",
+        "notes": "Pacific Northwest hub",
+    },
+    "Seoul": {
+        "country_or_region": "South Korea",
+        "alternative_query_1": "Seoul South Korea capital city",
+        "aliases": "Seoul",
+        "exclusion_terms": "Seoul airport only; K-pop only",
+        "spatial_unit": "metro",
+        "notes": "South Korean capital",
+    },
+    "Singapore": {
+        "country_or_region": "Singapore",
+        "alternative_query_1": "Singapore city-state",
+        "aliases": "Singapore",
+        "exclusion_terms": "Singapore Airlines only; Singapore airport only",
+        "spatial_unit": "city-state",
+        "notes": "City-state republic",
+    },
+    "Stockholm": {
+        "country_or_region": "Sweden",
+        "alternative_query_1": "Stockholm Sweden capital city",
+        "aliases": "Stockholm",
+        "exclusion_terms": "Stockholm syndrome only; Stockholm airport only",
+        "spatial_unit": "city",
+        "notes": "Swedish capital",
+    },
+    "Sydney": {
+        "country_or_region": "Australia",
+        "alternative_query_1": "Sydney New South Wales city",
+        "aliases": "Sydney",
+        "exclusion_terms": "Sydney Nova Scotia; Sydney airport only; Sydney Opera House only",
+        "spatial_unit": "metro",
+        "notes": "NSW state capital",
+    },
+    "Taipei": {
+        "country_or_region": "Taiwan",
+        "alternative_query_1": "Taipei Taiwan city",
+        "aliases": "Taipei",
+        "exclusion_terms": "Taipei airport only",
+        "spatial_unit": "city",
+        "notes": "Taiwan capital",
+    },
+    "Tel Aviv": {
+        "country_or_region": "Israel",
+        "alternative_query_1": "Tel Aviv-Yafo city",
+        "aliases": "Tel Aviv; Tel Aviv-Yafo",
+        "exclusion_terms": "Tel Aviv airport only; Tel Aviv University only",
+        "spatial_unit": "metro",
+        "notes": "Israel economic hub",
+    },
+    "Tokyo": {
+        "country_or_region": "Japan",
+        "alternative_query_1": "Tokyo Japan capital city",
+        "aliases": "Tokyo",
+        "exclusion_terms": "Tokyo Disneyland only; Tokyo airport only; anime only",
+        "spatial_unit": "metro",
+        "notes": "Japanese capital metro",
+    },
+    "Toronto": {
+        "country_or_region": "Canada",
+        "alternative_query_1": "Greater Toronto city",
+        "aliases": "Toronto; GTA",
+        "exclusion_terms": "Greater Toronto suburbs only; Toronto Maple Leafs only",
+        "spatial_unit": "metro",
+        "notes": "Ontario provincial capital",
+    },
+    "Vancouver": {
+        "country_or_region": "Canada",
+        "alternative_query_1": "Vancouver British Columbia city",
+        "aliases": "Vancouver",
+        "exclusion_terms": "Vancouver Washington; Vancouver airport only",
+        "spatial_unit": "metro",
+        "notes": "BC largest city",
+    },
+    "Vienna": {
+        "country_or_region": "Austria",
+        "alternative_query_1": "Vienna Austria capital city",
+        "aliases": "Vienna; Wien",
+        "exclusion_terms": "Vienna airport only; Vienna sausages only",
+        "spatial_unit": "city",
+        "notes": "Austrian capital",
+    },
+    "Cairo": {
+        "country_or_region": "Egypt",
+        "alternative_query_1": "Cairo Egypt capital city",
+        "aliases": "Cairo; al-Qāhirah",
+        "exclusion_terms": "Cairo Illinois; ancient pyramids only; Cairo airport only",
+        "spatial_unit": "metro",
+        "notes": "Egyptian capital; africa_sa supplement",
+    },
+    "Lagos": {
+        "country_or_region": "Nigeria",
+        "alternative_query_1": "Lagos Nigeria city",
+        "aliases": "Lagos",
+        "exclusion_terms": "Lagos Portugal; Lagos airport only",
+        "spatial_unit": "metro",
+        "notes": "Nigeria commercial hub; africa_sa supplement",
+    },
+    "São Paulo": {
+        "country_or_region": "Brazil",
+        "alternative_query_1": "Sao Paulo Brazil city",
+        "aliases": "São Paulo; Sao Paulo",
+        "exclusion_terms": "Sao Paulo airport only; Corinthians only; Palmeiras only",
+        "spatial_unit": "metro",
+        "notes": "Brazil largest city; africa_sa supplement",
+    },
+    "Santiago": {
+        "country_or_region": "Chile",
+        "alternative_query_1": "Santiago Chile capital city",
+        "aliases": "Santiago; Santiago de Chile",
+        "exclusion_terms": "Santiago de Compostela; Santiago airport only",
+        "spatial_unit": "metro",
+        "notes": "Chilean capital; africa_sa supplement",
+    },
+    "Lima": {
+        "country_or_region": "Peru",
+        "alternative_query_1": "Lima Peru capital city",
+        "aliases": "Lima",
+        "exclusion_terms": "Lima Ohio; Lima airport only",
+        "spatial_unit": "metro",
+        "notes": "Peruvian capital; africa_sa supplement",
+    },
+}
+
+FIELDS = [
+    "canonical_city",
+    "country_or_region",
+    "main_query",
+    "alternative_query_1",
+    "aliases",
+    "exclusion_terms",
+    "spatial_unit",
+    "notes",
+    "sheet_count",
+    "in_sheets",
+    "source",
+]
+
+
+def main():
+    rows = []
+    with INPUT.open(encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            city = row["City"].strip()
+            meta = CITY_META.get(city)
+            if not meta:
+                raise KeyError(f"Missing metadata for city: {city}")
+            country = meta["country_or_region"]
+            rows.append(
+                {
+                    "canonical_city": city,
+                    "country_or_region": country,
+                    "main_query": f"{city} {country} city",
+                    "alternative_query_1": meta["alternative_query_1"],
+                    "aliases": meta["aliases"],
+                    "exclusion_terms": meta["exclusion_terms"],
+                    "spatial_unit": meta["spatial_unit"],
+                    "notes": meta["notes"],
+                    "sheet_count": row["sheet_count"],
+                    "in_sheets": row["in_sheets"],
+                    "source": row["source"],
+                }
+            )
+
+    with OUTPUT.open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    print(f"Wrote {len(rows)} cities to {OUTPUT}")
+
+
+if __name__ == "__main__":
+    main()

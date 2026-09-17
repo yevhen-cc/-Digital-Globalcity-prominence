@@ -1,0 +1,57 @@
+[
+  {
+    "dimension_id": 1,
+    "key": "economics",
+    "name": "Economics",
+    "name_zh": "经济",
+    "weight": 0.30,
+    "definition": "The city's economic scale, growth, stability, productivity, employment, and sectoral diversity, as measured in the Oxford Economics Global Cities Index.",
+    "inclusion": "GDP size, five-year GDP forecast, consistency of GDP growth, GDP per person, employment growth, economic diversity across sectors, business output, productivity, labour market strength.",
+    "exclusion": "National geopolitics without economic content, purely cultural heritage, tourism marketing without economic framing, environmental quality unless tied to economic output.",
+    "keywords": ["economy", "GDP", "growth", "employment", "productivity", "business", "investment", "trade", "industry", "market", "income", "diversity"]
+  },
+  {
+    "dimension_id": 2,
+    "key": "human_capital",
+    "name": "Human Capital",
+    "name_zh": "人力资本",
+    "weight": 0.25,
+    "definition": "The city's talent base: population dynamics, universities, corporate headquarters, educational attainment, and foreign-born residents.",
+    "inclusion": "Population growth, age profile, ranked universities, headquarters of the world's largest corporations, years of schooling, expected years of schooling, share of foreign-born population, talent attraction.",
+    "exclusion": "Tourist visitor counts without education or talent framing, housing prices as living cost only, environmental parks, municipal elections without human-capital content.",
+    "keywords": ["university", "education", "talent", "headquarters", "population", "foreign-born", "schooling", "skills", "corporate", "students", "workforce", "human capital"]
+  },
+  {
+    "dimension_id": 3,
+    "key": "quality_of_life",
+    "name": "Quality of Life",
+    "name_zh": "生活质量",
+    "weight": 0.25,
+    "definition": "Resident wellbeing through income equality, purchasing power, housing costs, life expectancy, safety, and access to recreation and cultural sites.",
+    "inclusion": "Gini income equality, household disposable income per person PPP, housing and utilities expenditure share, life expectancy, homicide/crime rate, recreation and cultural sites.",
+    "exclusion": "National institutions and civil liberties (those belong to governance), GDP size, university rankings, air pollution as an environment metric.",
+    "keywords": ["quality of life", "livability", "income", "housing", "life expectancy", "crime", "safety", "recreation", "culture", "wellbeing", "affordability", "equality"]
+  },
+  {
+    "dimension_id": 4,
+    "key": "environment",
+    "name": "Environment",
+    "name_zh": "环境",
+    "weight": 0.10,
+    "definition": "Environmental quality and climate-related risk: air pollution, emissions intensity, natural hazards, and temperature and rainfall anomalies.",
+    "inclusion": "PM2.5 air quality, CO2 emissions per GDP, coastal flooding, cyclones, earthquakes, river flooding, tornadoes, wildfires, temperature anomalies, rainfall anomalies, climate risk.",
+    "exclusion": "Parks discussed only as recreation, weather mentioned in travel tips, sustainability branding without environmental metrics, governance of environmental policy as politics.",
+    "keywords": ["environment", "climate", "pollution", "emissions", "air quality", "PM2.5", "natural disaster", "flood", "temperature", "rainfall", "carbon", "sustainability"]
+  },
+  {
+    "dimension_id": 5,
+    "key": "governance",
+    "name": "Governance",
+    "name_zh": "治理",
+    "weight": 0.10,
+    "definition": "National-level institutional quality applied to the city: rule of law, political stability, business environment, and civil liberties. Cities in the same country share this score in OEGCI.",
+    "inclusion": "Institutions and rule of law, political stability and violence risk, ease of doing business, control of corruption, political rights, civil liberties.",
+    "exclusion": "City mayor news without institutional quality, tourism regulation, university administration, environmental regulation as ecology rather than institutions.",
+    "keywords": ["governance", "institutions", "rule of law", "political stability", "corruption", "civil liberties", "business environment", "rights", "democracy", "regulation"]
+  }
+]

@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+title: "Digital Global City Prominence"
+message: If you use this software, please cite the accompanying paper and this repository.
+type: software
+license: MIT
+repository-code: "https://github.com/yevhen-cc/-Digital-Globalcity-prominence"
+authors:
+  - name: The Authors
+abstract: >-
+  Code for measuring digital global-city prominence from web text:
+  contextual impression-unit clustering, topic–dimension mapping, and
+  comparison with Oxford, Kearney, and GCIM city rankings.

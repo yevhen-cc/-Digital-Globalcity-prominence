@@ -1,0 +1,17 @@
+bertopic>=0.16.0
+sentence-transformers>=3.0.0
+umap-learn>=0.5.6
+hdbscan>=0.8.38
+numpy>=1.26
+pandas>=2.2
+scikit-learn>=1.4
+scipy>=1.12
+statsmodels>=0.14
+tqdm>=4.66
+pyyaml>=6.0
+orjson>=3.10
+torch>=2.2
+matplotlib>=3.8
+openai>=1.40
+python-dotenv>=1.0
+openpyxl>=3.1

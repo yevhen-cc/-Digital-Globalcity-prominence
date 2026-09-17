@@ -1,0 +1,82 @@
+[
+  {
+    "dimension_id": 1,
+    "name": "Tourism and Visitor Experience",
+    "definition": "How a city is presented as a travel destination, including attractions, itineraries, hospitality, leisure activities, and visitor-oriented services visible in web discourse.",
+    "inclusion": "Travel guides, hotels, museums as attractions, beaches, festivals, sightseeing, restaurants for tourists, trip planning, flights and bookings for leisure travel.",
+    "exclusion": "Purely residential quality-of-life content without tourism framing, business relocation without visitor angle, local government administration unrelated to visitors.",
+    "keywords": ["tourism", "travel", "visitor", "attraction", "hotel", "museum", "beach", "sightseeing", "itinerary", "leisure", "guide", "destination", "booking", "flights"]
+  },
+  {
+    "dimension_id": 2,
+    "name": "Economy, Business and Employment",
+    "definition": "Economic vitality, business environment, labor markets, industry clusters, investment climate, and commercial opportunities associated with a city.",
+    "inclusion": "GDP, jobs, startups, finance, trade, corporate headquarters, cost of doing business, economic growth, investment, commercial districts.",
+    "exclusion": "Personal travel blogs without economic content, purely cultural heritage without economic framing, housing costs discussed only as living expense without labor market context.",
+    "keywords": ["economy", "business", "employment", "jobs", "finance", "investment", "industry", "startup", "trade", "gdp", "commercial", "market", "company"]
+  },
+  {
+    "dimension_id": 3,
+    "name": "Culture, Heritage and Arts",
+    "definition": "Historical identity, cultural institutions, arts, architecture, traditions, and symbolic heritage that shape how a city is culturally represented online.",
+    "inclusion": "Museums, galleries, historic districts, UNESCO sites, festivals, architecture, local traditions, performing arts, monuments, cultural capital.",
+    "exclusion": "Generic city administration, transport infrastructure without cultural framing, pure cost-of-living comparisons, sports facilities unless framed as culture.",
+    "keywords": ["culture", "heritage", "museum", "art", "history", "architecture", "tradition", "festival", "historic", "cathedral", "gallery", "monument"]
+  },
+  {
+    "dimension_id": 4,
+    "name": "Governance, Policy and Civic Life",
+    "definition": "Public administration, municipal policy, political institutions, civic participation, regulation, and city-level decision-making reflected in web text.",
+    "inclusion": "City government, mayor, council, policy, regulation, public services administration, elections, municipal planning authority, civic institutions.",
+    "exclusion": "National politics without city relevance, private business operations, tourism marketing without policy content, personal travel narratives.",
+    "keywords": ["government", "policy", "council", "mayor", "municipal", "administration", "civic", "regulation", "public", "governance", "election", "city hall"]
+  },
+  {
+    "dimension_id": 5,
+    "name": "Infrastructure, Transport and Connectivity",
+    "definition": "Physical and digital connectivity of a city, including transport networks, airports, roads, public transit, logistics, and urban infrastructure systems.",
+    "inclusion": "Metro, subway, airport, highway, port, public transport, transit, bridge, rail, commute, infrastructure projects, connectivity, logistics.",
+    "exclusion": "Cultural attractions without transport context, restaurant reviews, abstract economic statistics without infrastructure mention, hotel amenities alone.",
+    "keywords": ["transport", "metro", "airport", "transit", "infrastructure", "highway", "rail", "connectivity", "commute", "port", "subway", "road", "network"]
+  },
+  {
+    "dimension_id": 6,
+    "name": "Environment, Climate and Sustainability",
+    "definition": "Environmental conditions, climate risks, green policy, sustainability initiatives, pollution, and ecological features associated with urban life.",
+    "inclusion": "Climate, sustainability, carbon, green, pollution, parks as ecology, renewable energy, resilience, emissions, environmental policy, nature conservation.",
+    "exclusion": "Urban parks discussed only as recreation without environmental framing, weather mentioned casually in travel tips, architecture without sustainability angle.",
+    "keywords": ["environment", "climate", "sustainability", "green", "pollution", "carbon", "renewable", "ecology", "emissions", "resilience", "nature", "clean"]
+  },
+  {
+    "dimension_id": 7,
+    "name": "Housing, Cost of Living and Urban Life",
+    "definition": "Affordability, housing markets, rents, everyday living costs, neighborhoods, and the material conditions of residing in a city.",
+    "inclusion": "Rent, housing, cost of living, apartment, neighborhood, affordability, real estate, prices, living expenses, residential areas, gentrification.",
+    "exclusion": "Hotel prices for short trips only without residential framing, business investment without housing context, tourist attractions without living-cost discussion.",
+    "keywords": ["housing", "rent", "cost", "living", "affordable", "apartment", "neighborhood", "real estate", "price", "residential", "home", "expensive"]
+  },
+  {
+    "dimension_id": 8,
+    "name": "Education, Science and Innovation",
+    "definition": "Universities, research, innovation ecosystems, technology, talent development, and knowledge-economy attributes of a city.",
+    "inclusion": "University, research, innovation, technology, science, startup ecosystem, talent, education institutions, R&D, academic, incubator, patent.",
+    "exclusion": "Museums as tourism only, primary schools mentioned in passing, business finance without innovation framing, transport infrastructure.",
+    "keywords": ["education", "university", "research", "innovation", "science", "technology", "talent", "academic", "startup", "knowledge", "R&D", "learning"]
+  },
+  {
+    "dimension_id": 9,
+    "name": "Safety, Health and Quality of Life",
+    "definition": "Public safety, crime, healthcare, wellbeing, livability, and health-related urban conditions described in city-related web content.",
+    "inclusion": "Safety, crime, health, hospital, healthcare, wellbeing, livability, quality of life, security, public health, life expectancy, wellness.",
+    "exclusion": "Travel safety tips for tourists only without broader urban health framing, sports events, cultural festivals, business regulation.",
+    "keywords": ["safety", "health", "crime", "hospital", "healthcare", "wellbeing", "livability", "quality of life", "security", "wellness", "medical"]
+  },
+  {
+    "dimension_id": 10,
+    "name": "Geography, Identity and Place Branding",
+    "definition": "Spatial identity, city branding, location, regional context, landmarks as symbols, and how a city names and positions itself geographically.",
+    "inclusion": "City identity, location, region, capital, skyline, landmark as symbol, place branding, geographic context, country-region-city naming, map, coordinates.",
+    "exclusion": "Detailed policy analysis, firm-level business news, technical infrastructure specs without identity framing, flight booking mechanics.",
+    "keywords": ["city", "capital", "location", "region", "identity", "landmark", "skyline", "geography", "map", "branding", "metropolitan", "district"]
+  }
+]

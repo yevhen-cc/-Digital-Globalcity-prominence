@@ -1,0 +1,929 @@
+{
+  "method": "llm_batched",
+  "n_topics": 68,
+  "page_multilabel": {
+    "n_pages_with_topic": 6568,
+    "n_occurrences": 73893,
+    "share_pages_multi_topic": 0.812,
+    "mean_topics_per_page": 5.37,
+    "pages_by_n_topics": {
+      "1": 1235,
+      "2": 933,
+      "3": 773,
+      "4": 657,
+      "5": 523,
+      "6": 459,
+      "7": 377,
+      "8": 317,
+      "9": 255,
+      "10": 203,
+      "11": 161,
+      "12": 128,
+      "13": 92,
+      "14": 93,
+      "15": 81,
+      "16": 57,
+      "17": 50,
+      "18": 42,
+      "19": 37,
+      "20": 36,
+      "21": 19,
+      "22": 7,
+      "23": 8,
+      "24": 8,
+      "25": 5,
+      "26": 3,
+      "27": 3,
+      "28": 2,
+      "29": 1,
+      "31": 2,
+      "33": 1
+    }
+  },
+  "labels": [
+    {
+      "topic_id": 51,
+      "label": "Contemporary Art",
+      "head_units": [
+        "contemporary art",
+        "art museum",
+        "art gallery",
+        "art museums",
+        "art architecture",
+        "open-air museum"
+      ]
+    },
+    {
+      "topic_id": 17,
+      "label": "Public Transport System",
+      "head_units": [
+        "public transport",
+        "public transportation",
+        "public transit",
+        "public transportation system",
+        "public transport system",
+        "public transport network"
+      ]
+    },
+    {
+      "topic_id": 28,
+      "label": "Royal Palace",
+      "head_units": [
+        "royal palace",
+        "royal family",
+        "imperial palace",
+        "royal residence",
+        "beautiful gardens",
+        "royal court"
+      ]
+    },
+    {
+      "topic_id": 65,
+      "label": "Shopping District",
+      "head_units": [
+        "shopping mall",
+        "shopping district",
+        "shopping center",
+        "shopping streets",
+        "shopping districts",
+        "local shops"
+      ]
+    },
+    {
+      "topic_id": 12,
+      "label": "Green Spaces",
+      "head_units": [
+        "green spaces",
+        "sustainable development",
+        "sustainable future",
+        "clean drinking water",
+        "sustainable development goals",
+        "sustainable growth"
+      ]
+    },
+    {
+      "topic_id": 39,
+      "label": "Ancient Heritage",
+      "head_units": [
+        "ancient times",
+        "ancient history",
+        "ancient ruins",
+        "ancient egypt",
+        "ancient architecture",
+        "ancient civilizations"
+      ]
+    },
+    {
+      "topic_id": 62,
+      "label": "Culinary Delights",
+      "head_units": [
+        "local cuisine",
+        "international cuisine",
+        "culinary delights",
+        "traditional food",
+        "culinary heritage",
+        "culinary traditions"
+      ]
+    },
+    {
+      "topic_id": 32,
+      "label": "Luxurious Hotels",
+      "head_units": [
+        "friendly staff",
+        "spacious rooms",
+        "private rooms",
+        "friendly service",
+        "grand hotel",
+        "grand hyatt"
+      ]
+    },
+    {
+      "topic_id": 42,
+      "label": "Cultural Festivals",
+      "head_units": [
+        "music festival",
+        "music festivals",
+        "international film festival",
+        "food festival",
+        "cultural festivals",
+        "food festivals"
+      ]
+    },
+    {
+      "topic_id": 49,
+      "label": "Famous Landmarks",
+      "head_units": [
+        "famous landmarks",
+        "historical landmarks",
+        "historic building",
+        "famous landmark",
+        "iconic landmark",
+        "beautiful buildings"
+      ]
+    },
+    {
+      "topic_id": 57,
+      "label": "Affordable Housing",
+      "head_units": [
+        "affordable housing",
+        "public facilities",
+        "commercial districts",
+        "wide streets",
+        "residential units",
+        "residential districts"
+      ]
+    },
+    {
+      "topic_id": 7,
+      "label": "Jewish Quarter",
+      "head_units": [
+        "jewish quarter",
+        "jewish community",
+        "jewish museum",
+        "jewish population",
+        "jewish history",
+        "jewish cemetery"
+      ]
+    },
+    {
+      "topic_id": 38,
+      "label": "Medieval Castle",
+      "head_units": [
+        "medieval times",
+        "medieval castle",
+        "medieval architecture",
+        "medieval streets",
+        "narrow alleys",
+        "narrow alleyways"
+      ]
+    },
+    {
+      "topic_id": 30,
+      "label": "Islamic Heritage and Architecture",
+      "head_units": [
+        "islamic art",
+        "grand mosque",
+        "islamic architecture",
+        "islamic arts museum",
+        "beautiful mosques",
+        "islamic law"
+      ]
+    },
+    {
+      "topic_id": 53,
+      "label": "Modern Skyscrapers",
+      "head_units": [
+        "modern skyscrapers",
+        "downtown skyline",
+        "modern skyline",
+        "urban skyline",
+        "modern office buildings",
+        "sunny afternoon"
+      ]
+    },
+    {
+      "topic_id": 6,
+      "label": "Public Schools",
+      "head_units": [
+        "public schools",
+        "academic year",
+        "public school",
+        "private schools",
+        "academic degree",
+        "academic level reached"
+      ]
+    },
+    {
+      "topic_id": 55,
+      "label": "Urban Parks and Gardens",
+      "head_units": [
+        "public park",
+        "urban park",
+        "public parks",
+        "urban parks",
+        "beautiful park",
+        "public garden"
+      ]
+    },
+    {
+      "topic_id": 54,
+      "label": "Urban Green Spaces",
+      "head_units": [
+        "green space",
+        "green oasis",
+        "green line",
+        "green parks",
+        "green park",
+        "green lung"
+      ]
+    },
+    {
+      "topic_id": 4,
+      "label": "Medical Center",
+      "head_units": [
+        "public health",
+        "medical center",
+        "medical care",
+        "medical centers",
+        "medical services",
+        "medical emergencies cancellations"
+      ]
+    },
+    {
+      "topic_id": 67,
+      "label": "Food Market",
+      "head_units": [
+        "food market",
+        "food markets",
+        "street market",
+        "street markets",
+        "local market",
+        "public market"
+      ]
+    },
+    {
+      "topic_id": 45,
+      "label": "Outdoor Activities",
+      "head_units": [
+        "outdoor activities",
+        "outdoor adventures",
+        "outdoor enthusiasts",
+        "indoor theme park",
+        "outdoor adventure",
+        "outdoor attractions"
+      ]
+    },
+    {
+      "topic_id": 34,
+      "label": "Gothic Architecture and Heritage",
+      "head_units": [
+        "gothic architecture",
+        "gothic quarter",
+        "gothic cathedral",
+        "gothic style",
+        "church cathedral",
+        "gothic masterpiece"
+      ]
+    },
+    {
+      "topic_id": 36,
+      "label": "Sunny Weather",
+      "head_units": [
+        "rainy days",
+        "sunny days",
+        "temperate climate",
+        "rainy season",
+        "humid summers",
+        "sunny weather"
+      ]
+    },
+    {
+      "topic_id": 2,
+      "label": "Private Tours",
+      "head_units": [
+        "private tour",
+        "public holidays",
+        "private tours",
+        "private guide",
+        "private events",
+        "private guided tour"
+      ]
+    },
+    {
+      "topic_id": 27,
+      "label": "Colonial Architecture",
+      "head_units": [
+        "colonial period",
+        "colonial architecture",
+        "colonial era",
+        "colonial times",
+        "colonial buildings",
+        "colonial past"
+      ]
+    },
+    {
+      "topic_id": 66,
+      "label": "Local Restaurants",
+      "head_units": [
+        "local food",
+        "local restaurants",
+        "upscale restaurants",
+        "popular restaurants",
+        "high-end restaurants",
+        "famous restaurants"
+      ]
+    },
+    {
+      "topic_id": 29,
+      "label": "Religious Sites",
+      "head_units": [
+        "religious sites",
+        "religious landscape",
+        "religious beliefs",
+        "christian church",
+        "religious buildings",
+        "religious architecture"
+      ]
+    },
+    {
+      "topic_id": 58,
+      "label": "Financial Centers",
+      "head_units": [
+        "financial center",
+        "financial centre",
+        "financial institutions",
+        "financial centres",
+        "financial centers",
+        "financial resources"
+      ]
+    },
+    {
+      "topic_id": 47,
+      "label": "Beautiful Beaches",
+      "head_units": [
+        "beautiful beaches",
+        "coastal towns",
+        "stunning beaches",
+        "beach park",
+        "popular beaches",
+        "public beach"
+      ]
+    },
+    {
+      "topic_id": 41,
+      "label": "Tree-lined Streets",
+      "head_units": [
+        "tree-lined streets",
+        "famous street",
+        "beautiful streets",
+        "pedestrian streets",
+        "pedestrian zone",
+        "elegant buildings"
+      ]
+    },
+    {
+      "topic_id": 10,
+      "label": "Colonial Government",
+      "head_units": [
+        "colonial government",
+        "colonial rule",
+        "commercial press",
+        "local administrative architecture",
+        "colonial territory",
+        "academic seminar"
+      ]
+    },
+    {
+      "topic_id": 8,
+      "label": "Outdoor Pool",
+      "head_units": [
+        "outdoor pool",
+        "indoor pool",
+        "outdoor pools",
+        "public baths",
+        "indoor swimming pool",
+        "outdoor swimming pool"
+      ]
+    },
+    {
+      "topic_id": 50,
+      "label": "Creative Industries",
+      "head_units": [
+        "creative energy",
+        "creative industries",
+        "creative side",
+        "creative heart",
+        "creative minds",
+        "creative shops"
+      ]
+    },
+    {
+      "topic_id": 59,
+      "label": "Industrial Center",
+      "head_units": [
+        "industrial center",
+        "industrial revolution",
+        "global markets",
+        "industrial base",
+        "industrial zones",
+        "industrial sector mainly consists"
+      ]
+    },
+    {
+      "topic_id": 21,
+      "label": "Expensive Neighborhoods",
+      "head_units": [
+        "expensive but",
+        "expensive than",
+        "affordable price",
+        "expensive month",
+        "affordable than",
+        "affordable compared"
+      ]
+    },
+    {
+      "topic_id": 60,
+      "label": "Municipal Services",
+      "head_units": [
+        "royal commission",
+        "municipal council",
+        "municipal government",
+        "municipal affairs",
+        "municipal elections",
+        "municipal services"
+      ]
+    },
+    {
+      "topic_id": 33,
+      "label": "Baroque Architecture",
+      "head_units": [
+        "baroque style",
+        "baroque architecture",
+        "baroque buildings",
+        "baroque church",
+        "baroque architectural styles",
+        "baroque palace"
+      ]
+    },
+    {
+      "topic_id": 61,
+      "label": "Public Engagement",
+      "head_units": [
+        "public services",
+        "private sectors",
+        "private companies",
+        "public service",
+        "public opinion",
+        "private investment"
+      ]
+    },
+    {
+      "topic_id": 31,
+      "label": "Quiet Streets",
+      "head_units": [
+        "quiet streets",
+        "quiet street",
+        "quiet moment",
+        "quiet space",
+        "quiet moments",
+        "quiet corners"
+      ]
+    },
+    {
+      "topic_id": 14,
+      "label": "Digital Transformation",
+      "head_units": [
+        "digital limited",
+        "digital transformation",
+        "digital economy",
+        "digital innovation",
+        "digital age",
+        "digital government authority under"
+      ]
+    },
+    {
+      "topic_id": 20,
+      "label": "Harbour Bridge",
+      "head_units": [
+        "harbour bridge",
+        "tower bridge",
+        "pedestrian bridge",
+        "street bridge",
+        "bridge park",
+        "harbor bridge"
+      ]
+    },
+    {
+      "topic_id": 40,
+      "label": "Historic Square",
+      "head_units": [
+        "public square",
+        "beautiful square",
+        "famous square",
+        "historic square",
+        "center square",
+        "grand place grote markt"
+      ]
+    },
+    {
+      "topic_id": 22,
+      "label": "Indigenous Communities",
+      "head_units": [
+        "indigenous people",
+        "indigenous peoples",
+        "aboriginal people",
+        "indigenous population",
+        "indigenous name",
+        "indigenous communities"
+      ]
+    },
+    {
+      "topic_id": 52,
+      "label": "Panoramic Views",
+      "head_units": [
+        "panoramic views over",
+        "panoramic view over",
+        "panoramic terrace",
+        "panoramic photo",
+        "panoramic views across",
+        "panoramic cityscape"
+      ]
+    },
+    {
+      "topic_id": 64,
+      "label": "Trendy Cafes",
+      "head_units": [
+        "cafes restaurants",
+        "trendy cafes",
+        "unique shops",
+        "trendy shops",
+        "shopping restaurants",
+        "cafes street"
+      ]
+    },
+    {
+      "topic_id": 3,
+      "label": "Public Safety",
+      "head_units": [
+        "public safety",
+        "safe haven",
+        "safe than sorry",
+        "safe travels",
+        "safe here",
+        "safe space"
+      ]
+    },
+    {
+      "topic_id": 56,
+      "label": "Downtown District",
+      "head_units": [
+        "downtown core",
+        "downtown district",
+        "walkable neighborhoods",
+        "residential neighbourhood",
+        "center street",
+        "downtown filled"
+      ]
+    },
+    {
+      "topic_id": 35,
+      "label": "Nightlife District",
+      "head_units": [
+        "food nightlife",
+        "nightlife spots",
+        "nightlife district",
+        "romantic nighttime vistas",
+        "nightlife center",
+        "nightlife energy"
+      ]
+    },
+    {
+      "topic_id": 1,
+      "label": "Financial District",
+      "head_units": [
+        "royal highness prince mohammed",
+        "district building",
+        "financial district metro station",
+        "royal saudi air force",
+        "financial boulevard",
+        "financial district kafd"
+      ]
+    },
+    {
+      "topic_id": 18,
+      "label": "Underground Railway",
+      "head_units": [
+        "underground railway",
+        "underground system",
+        "underground stations",
+        "underground lines",
+        "underground network",
+        "underground street"
+      ]
+    },
+    {
+      "topic_id": 24,
+      "label": "Public Library",
+      "head_units": [
+        "public library",
+        "public libraries",
+        "municipal library",
+        "digital library center",
+        "private libraries",
+        "digital collections"
+      ]
+    },
+    {
+      "topic_id": 37,
+      "label": "Multicultural Heritage",
+      "head_units": [
+        "multicultural population",
+        "cosmopolitan flair",
+        "multicultural heritage",
+        "cosmopolitan feel",
+        "multicultural society",
+        "cosmopolitan metropolis"
+      ]
+    },
+    {
+      "topic_id": 11,
+      "label": "Bicycle Lanes",
+      "head_units": [
+        "electric vehicles",
+        "bicycle lanes",
+        "bicycle paths",
+        "residential site",
+        "electric bikes",
+        "electric scooters"
+      ]
+    },
+    {
+      "topic_id": 19,
+      "label": "Infrastructure Investment",
+      "head_units": [
+        "private investors",
+        "public enterprises",
+        "private construction",
+        "underground extension",
+        "airport metro",
+        "financial sources"
+      ]
+    },
+    {
+      "topic_id": 26,
+      "label": "Underground Infrastructure and Heritage",
+      "head_units": [
+        "underground tunnels",
+        "public entrance",
+        "underground courtyard",
+        "underground into",
+        "underground museum",
+        "underground bunker"
+      ]
+    },
+    {
+      "topic_id": 15,
+      "label": "Low-Cost Airlines",
+      "head_units": [
+        "low-cost airlines",
+        "commercial operations",
+        "harbor airport",
+        "private aviation",
+        "airport building",
+        "public sector employees"
+      ]
+    },
+    {
+      "topic_id": 43,
+      "label": "Outdoor Cultural Events",
+      "head_units": [
+        "grand prix",
+        "outdoor concerts",
+        "international stadium",
+        "park stadium",
+        "grand slam",
+        "indoor arena"
+      ]
+    },
+    {
+      "topic_id": 16,
+      "label": "Romantic Getaway",
+      "head_units": [
+        "romantic getaway",
+        "romantic spot",
+        "romantic getaways",
+        "romantic weekend",
+        "romantic date",
+        "romantic dates"
+      ]
+    },
+    {
+      "topic_id": 23,
+      "label": "Welcoming Environment",
+      "head_units": [
+        "welcoming you",
+        "friendly people",
+        "welcoming environment",
+        "welcoming visitors",
+        "welcoming people",
+        "welcoming community"
+      ]
+    },
+    {
+      "topic_id": 25,
+      "label": "Monumental Interior Architecture",
+      "head_units": [
+        "grand staircase",
+        "grand entrance",
+        "grand finale",
+        "grand hall",
+        "grand staircases",
+        "gothic hall"
+      ]
+    },
+    {
+      "topic_id": 44,
+      "label": "Urban Water Transport",
+      "head_units": [
+        "electric boat",
+        "public ferries",
+        "thriving cruise industry",
+        "narrow sounds",
+        "tall ships",
+        "waterfront station"
+      ]
+    },
+    {
+      "topic_id": 0,
+      "label": "Grand Palais",
+      "head_units": [
+        "grand palais",
+        "grand nombre",
+        "grand gen",
+        "centre art",
+        "commercial qui",
+        "grand conseil"
+      ]
+    },
+    {
+      "topic_id": 46,
+      "label": "Coastal Regions",
+      "head_units": [
+        "coastal range",
+        "coastal plain",
+        "coastal mountains",
+        "coastal plains",
+        "coastal communities",
+        "coastal desert"
+      ]
+    },
+    {
+      "topic_id": 13,
+      "label": "Smart City Development",
+      "head_units": [
+        "smart search tool",
+        "smart solutions",
+        "smart city elements",
+        "smart planning",
+        "smart cities index",
+        "smart city strategy"
+      ]
+    },
+    {
+      "topic_id": 48,
+      "label": "Tropical Rainforest",
+      "head_units": [
+        "tropical rainforest",
+        "tropical plants",
+        "dense forest",
+        "tropical fish",
+        "green coast",
+        "green forests"
+      ]
+    },
+    {
+      "topic_id": 5,
+      "label": "University Campus",
+      "head_units": [
+        "university campus",
+        "university building",
+        "university district",
+        "campus buildings",
+        "campus community",
+        "educational outreach"
+      ]
+    },
+    {
+      "topic_id": 63,
+      "label": "Gastronomic Adventure",
+      "head_units": [
+        "gastronomic diversity",
+        "gastronomic tour",
+        "culinary genius part",
+        "gastronomic adventure",
+        "gastronomic boom",
+        "gastronomic center"
+      ]
+    },
+    {
+      "topic_id": 9,
+      "label": "Commercial Centers",
+      "head_units": [
+        "royal malaysian air force",
+        "world-class towers worth",
+        "green gateway bandar malaysia",
+        "affordable housing bandar malaysia",
+        "commercial office",
+        "commercial centers shopping malls"
+      ]
+    }
+  ],
+  "manual_relabel_2026_08_31": [
+    {
+      "topic_id": 39,
+      "old_label": "Ancient Ruins",
+      "new_label": "Ancient Heritage",
+      "n_occurrences": 870
+    },
+    {
+      "topic_id": 30,
+      "old_label": "Grand Mosque",
+      "new_label": "Islamic Heritage and Architecture",
+      "n_occurrences": 588
+    },
+    {
+      "topic_id": 55,
+      "old_label": "Public Parks",
+      "new_label": "Urban Parks and Gardens",
+      "n_occurrences": 578
+    },
+    {
+      "topic_id": 54,
+      "old_label": "Green Spaces Oasis",
+      "new_label": "Urban Green Spaces",
+      "n_occurrences": 573
+    },
+    {
+      "topic_id": 34,
+      "old_label": "Gothic Quarter",
+      "new_label": "Gothic Architecture and Heritage",
+      "n_occurrences": 535
+    },
+    {
+      "topic_id": 19,
+      "old_label": "Private Investment Project",
+      "new_label": "Infrastructure Investment",
+      "n_occurrences": 152
+    },
+    {
+      "topic_id": 26,
+      "old_label": "Underground Tunnels",
+      "new_label": "Underground Infrastructure and Heritage",
+      "n_occurrences": 131
+    },
+    {
+      "topic_id": 43,
+      "old_label": "Outdoor Concerts",
+      "new_label": "Outdoor Cultural Events",
+      "n_occurrences": 124
+    },
+    {
+      "topic_id": 25,
+      "old_label": "Grand Entrance",
+      "new_label": "Monumental Interior Architecture",
+      "n_occurrences": 117
+    },
+    {
+      "topic_id": 44,
+      "old_label": "Electric Boat",
+      "new_label": "Urban Water Transport",
+      "n_occurrences": 115
+    },
+    {
+      "topic_id": 13,
+      "old_label": "Smart City Elements",
+      "new_label": "Smart City Development",
+      "n_occurrences": 88
+    }
+  ]
+}

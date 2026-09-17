@@ -1,0 +1,46 @@
+[
+  {
+    "dimension_id": 1,
+    "key": "economics",
+    "name": "Economics",
+    "name_zh": "经济",
+    "weight": 0.30,
+    "definition": "GCIM economic dimension: metropolitan economic output, financial-centre status, market volumes, and large corporations. Highest-weighted factor alongside geopolitics.",
+    "inclusion": "Metro GDP/GMP, financial centre profiles, stock-exchange and market capitalization, corporations by revenue and market cap, global finance, trade, industry, innovation-driven economic output.",
+    "exclusion": "Population size as such (demographic), embassy counts as politics, scientific papers as culture/technology unless framed as economic output.",
+    "keywords": ["economy", "GDP", "financial centre", "stock exchange", "Fortune 500", "market cap", "trade", "industry", "finance", "corporations", "output"]
+  },
+  {
+    "dimension_id": 2,
+    "key": "political",
+    "name": "Political",
+    "name_zh": "政治",
+    "weight": 0.30,
+    "definition": "GCIM political dimension: international geopolitical influence, capital status, diplomacy, and global governance. Tied with economics as a highest-weighted factor. Uses the Global Geopolitical Power Model as an input.",
+    "inclusion": "Capital city status, diplomatic missions and embassies, international organization headquarters, national government and military of a geopolitical power, legislatures, global policy-making hubs.",
+    "exclusion": "Corporate headquarters as economics, universities as culture/technology, urban population as demographic, tourist attractions.",
+    "keywords": ["capital", "embassy", "diplomacy", "geopolitical", "international organization", "government", "military", "UN", "IMF", "World Bank", "political power"]
+  },
+  {
+    "dimension_id": 3,
+    "key": "cultural_technological",
+    "name": "Cultural + Technological",
+    "name_zh": "文化与科技",
+    "weight": 0.25,
+    "definition": "GCIM cultural and technological dimension: scientific output, patents, universities, overnight visitors, and airport traffic that mark cultural and knowledge influence.",
+    "inclusion": "Nature-index scientific output, patent counts, university ratings, overnight visitors, airport passenger traffic, cultural institutions, research and technology hubs.",
+    "exclusion": "GDP and stock markets as economics, embassy counts as politics, raw population without cultural or tech framing.",
+    "keywords": ["science", "patent", "university", "research", "technology", "visitors", "airport", "culture", "innovation", "academic", "tourism"]
+  },
+  {
+    "dimension_id": 4,
+    "key": "demographic",
+    "name": "Demographic",
+    "name_zh": "人口",
+    "weight": 0.15,
+    "definition": "GCIM demographic dimension: urban-area population and related people metrics. Officially given lower weight than economic, political, and cultural dimensions because population is less strongly correlated with importance.",
+    "inclusion": "Urban area population, foreign-born population, billionaire and high-net-worth individual counts, demographic scale of the contiguous urban area.",
+    "exclusion": "GDP per capita as economics, diplomatic networks as politics, university rankings as culture/technology.",
+    "keywords": ["population", "demographic", "urban area", "foreign-born", "billionaire", "HNWI", "megacity", "residents", "people"]
+  }
+]

@@ -1,0 +1,57 @@
+[
+  {
+    "dimension_id": 1,
+    "key": "accountancy",
+    "name": "Accountancy",
+    "name_zh": "会计",
+    "weight": 0.20,
+    "definition": "The city's integration into the world city network through global accountancy firms: audit, tax, and accounting office networks (Big Four and other international accountancy partnerships). In GaWC this is one of five advanced producer service (APS) sectors in the interlocking network model.",
+    "inclusion": "Global accounting firms, audit and tax offices, Big Four presence, regional headquarters of accountancy networks, professional accounting services that connect the city to other cities via shared firm offices.",
+    "exclusion": "Municipal budgeting as local politics, tourism, livability, environmental quality, cultural heritage, manufacturing plants without professional-service framing, retail banking as consumer high-street rather than APS office networks.",
+    "keywords": ["accountancy", "accounting", "audit", "tax", "Big Four", "PwC", "Deloitte", "EY", "KPMG", "professional services", "CPA", "financial reporting"]
+  },
+  {
+    "dimension_id": 2,
+    "key": "advertising",
+    "name": "Advertising",
+    "name_zh": "广告",
+    "weight": 0.20,
+    "definition": "The city's role in global advertising, media, and marketing agency networks. GaWC measures this through the office locations of leading international advertising groups, not through tourist branding or local retail ads.",
+    "inclusion": "Global advertising agencies, media holding groups, marketing communications, creative and media-buying networks, campaign headquarters that link cities through the same agency offices.",
+    "exclusion": "City tourism slogans, destination marketing without agency-network content, cultural festivals as leisure, social-media influencer lifestyle, environmental or livability campaigns that are not APS firm networks.",
+    "keywords": ["advertising", "advertising agency", "marketing", "media agency", "brand", "creative agency", "WPP", "Omnicom", "Publicis", "campaign", "communications", "media network"]
+  },
+  {
+    "dimension_id": 3,
+    "key": "finance",
+    "name": "Finance",
+    "name_zh": "金融",
+    "weight": 0.20,
+    "definition": "The city's banking and financial-services connectivity in the world city network: global banks, investment banks, and related APS finance offices. This is office-network connectivity, not a stock-market or GDP ranking.",
+    "inclusion": "Global banks, investment banking, financial services firms, capital-markets offices, regional banking headquarters, wholesale finance that links cities through shared firm networks.",
+    "exclusion": "Household cost of living, tourism spending, municipal budgets as politics, quality of life, environmental finance unless framed as global financial-firm offices, retail high-street banks as consumer services only.",
+    "keywords": ["finance", "banking", "investment bank", "financial services", "capital markets", "headquarters", "wholesale banking", "asset management", "financial centre", "bank office", "global bank"]
+  },
+  {
+    "dimension_id": 4,
+    "key": "law",
+    "name": "Law",
+    "name_zh": "法律",
+    "weight": 0.20,
+    "definition": "The city's integration via global commercial law firms and their office networks serving transnational corporate clients. GaWC law connectivity is about international legal APS, not local courts or crime rates.",
+    "inclusion": "Global law firms, commercial and corporate legal services, international arbitration offices, cross-border legal practice, law-firm regional headquarters in the interlocking network.",
+    "exclusion": "Crime and safety as livability, municipal ordinances, tourism visa tips, human-rights news without commercial-law firm networks, university law schools as education only.",
+    "keywords": ["law firm", "legal services", "commercial law", "corporate law", "international law", "arbitration", "attorney", "solicitor", "legal office", "cross-border", "magic circle"]
+  },
+  {
+    "dimension_id": 5,
+    "key": "management_consultancy",
+    "name": "Management consultancy",
+    "name_zh": "管理咨询",
+    "weight": 0.20,
+    "definition": "The city's role in global management-consulting networks: strategy and operations consultancies whose offices interlock cities in the GaWC model (e.g. leading international consulting partnerships).",
+    "inclusion": "Management consulting firms, strategy consulting, operations and organisational advisory, global consultancy offices and regional hubs that connect cities through shared firm networks.",
+    "exclusion": "Local small-business advice, tourism concierge, university career centres, municipal strategy as politics only, IT product vendors without consulting-firm office networks.",
+    "keywords": ["management consulting", "consultancy", "strategy consulting", "McKinsey", "BCG", "Bain", "advisory", "consulting firm", "strategy firm", "business consulting", "professional advisory"]
+  }
+]

@@ -1,0 +1,51 @@
+﻿City,sheet_count,in_sheets,source
+Abu Dhabi,3,"dimension1,dimension2,dimension3",intersection_top150
+Atlanta,3,"dimension1,dimension2,dimension3",intersection_top150
+Barcelona,3,"dimension1,dimension2,dimension3",intersection_top150
+Berlin,3,"dimension1,dimension2,dimension3",intersection_top150
+Boston,3,"dimension1,dimension2,dimension3",intersection_top150
+Brussels,3,"dimension1,dimension2,dimension3",intersection_top150
+Budapest,3,"dimension1,dimension2,dimension3",intersection_top150
+Charlotte,3,"dimension1,dimension2,dimension3",intersection_top150
+Chicago,3,"dimension1,dimension2,dimension3",intersection_top150
+Copenhagen,3,"dimension1,dimension2,dimension3",intersection_top150
+Dubai,3,"dimension1,dimension2,dimension3",intersection_top150
+Dublin,3,"dimension1,dimension2,dimension3",intersection_top150
+Geneva,3,"dimension1,dimension2,dimension3",intersection_top150
+Helsinki,3,"dimension1,dimension2,dimension3",intersection_top150
+Hong Kong,3,"dimension1,dimension2,dimension3",intersection_top150
+Houston,3,"dimension1,dimension2,dimension3",intersection_top150
+Istanbul,3,"dimension1,dimension2,dimension3",intersection_top150
+Kuala Lumpur,3,"dimension1,dimension2,dimension3",intersection_top150
+Lisbon,3,"dimension1,dimension2,dimension3",intersection_top150
+London,3,"dimension1,dimension2,dimension3",intersection_top150
+Los Angeles,3,"dimension1,dimension2,dimension3",intersection_top150
+Madrid,3,"dimension1,dimension2,dimension3",intersection_top150
+Melbourne,3,"dimension1,dimension2,dimension3",intersection_top150
+Miami,3,"dimension1,dimension2,dimension3",intersection_top150
+Milan,3,"dimension1,dimension2,dimension3",intersection_top150
+Munich,3,"dimension1,dimension2,dimension3",intersection_top150
+New York,3,"dimension1,dimension2,dimension3",intersection_top150
+Oslo,3,"dimension1,dimension2,dimension3",intersection_top150
+Paris,3,"dimension1,dimension2,dimension3",intersection_top150
+Philadelphia,3,"dimension1,dimension2,dimension3",intersection_top150
+Phoenix,3,"dimension1,dimension2,dimension3",intersection_top150
+Prague,3,"dimension1,dimension2,dimension3",intersection_top150
+Riyadh,3,"dimension1,dimension2,dimension3",intersection_top150
+Rome,3,"dimension1,dimension2,dimension3",intersection_top150
+Seattle,3,"dimension1,dimension2,dimension3",intersection_top150
+Seoul,3,"dimension1,dimension2,dimension3",intersection_top150
+Singapore,3,"dimension1,dimension2,dimension3",intersection_top150
+Stockholm,3,"dimension1,dimension2,dimension3",intersection_top150
+Sydney,3,"dimension1,dimension2,dimension3",intersection_top150
+Taipei,3,"dimension1,dimension2,dimension3",intersection_top150
+Tel Aviv,3,"dimension1,dimension2,dimension3",intersection_top150
+Tokyo,3,"dimension1,dimension2,dimension3",intersection_top150
+Toronto,3,"dimension1,dimension2,dimension3",intersection_top150
+Vancouver,3,"dimension1,dimension2,dimension3",intersection_top150
+Vienna,3,"dimension1,dimension2,dimension3",intersection_top150
+Cairo,2,"dimension2,dimension3",africa_sa_supplement
+Lagos,2,"dimension2,dimension3",africa_sa_supplement
+São Paulo,2,"dimension2,dimension3",africa_sa_supplement
+Santiago,2,"dimension1,dimension2",africa_sa_supplement
+Lima,2,"dimension2,dimension3",africa_sa_supplement

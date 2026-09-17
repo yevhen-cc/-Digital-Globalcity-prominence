@@ -1,0 +1,9 @@
+{
+  "embed_field": "sentence",
+  "mask_cities": true,
+  "sentence_pool": "mean5",
+  "n_docs": 8778,
+  "n_sentence_vectors": 21300,
+  "n_texts_with_city_mask": 7338,
+  "n_city_phrases": 78
+}

@@ -1,0 +1,49 @@
+二、LLM 迭代合并相似主题
+BERTopic 生成的初始主题可能存在语义重叠，因此需要进一步合并相似主题。这里采用 LLM 迭代合并的方法，而不是一次性将所有主题重新分组。
+1. 主题输入格式化
+在输入 LLM 之前，需要将每个主题转换为可解释的文本表示。最基本的方法是使用 c-TF-IDF 生成的 top-10 关键词。
+例如：
+Topic 1: trump, president, election, vote, campaign, america, rally, biden, win, fraud
+对于城市网页研究，主题表示可采用以下格式：
+Topic k: keyword_1, keyword_2, ..., keyword_10
+如果需要增强可解释性，也可以进一步加入代表性网页标题或摘要，但为了控制上下文长度，建议首先使用 top-10 keywords 作为主题表示。
+2. LLM 提示设计
+LLM 的任务是识别当前主题集合中语义最相近、最应合并的两个主题，并输出合并后的新主题表示。
+提示词的核心结构如下：
+You are an expert in topic modeling.
+You are given a list of topics from city-related web text. Each topic is represented by its top keywords.
+Identify the two most semantically overlapping topics that should be merged.
+Output the indices of the two topics and provide a combined topic representation.
+Only merge if they are clearly redundant.
+Topics:
+1. keywords: …
+2. keywords: …
+3. keywords: …
+LLM 的输出应至少包括三部分：
+输出内容	含义
+merged_topic_ids	被合并的两个主题编号
+reason	合并原因
+new_topic_representation	合并后的主题标签或关键词列表
+3. 迭代合并过程
+设当前主题集合为：
+K^((t) )={1,2,…,K_t}
+其中，t 表示第 t 次迭代。
+初始状态为：
+K^((0) )="BERTopic 输出的初始主题集合" 
+设目标主题数为 K^*，例如 25。
+每一轮迭代过程如下：
+第一，将当前所有主题的关键词表示输入 LLM。
+第二，LLM 返回最相似、最应合并的两个主题，例如 k_a 和 k_b。
+第三，从当前主题集合中移除 k_a 和 k_b，并加入新的合并主题 k_new。
+第四，主题数量减少 1。
+该过程可表示为：
+K^((t+1) )=(K^((t) )-{k_a,k_b})∪{k_new}
+对应的主题数量变化为：
+K_(t+1)=K_t-1
+终止条件为：
+K_t≤K^*
+也就是说，当剩余主题数量小于或等于预设目标主题数时，停止合并。
+4. 合并后主题表示更新
+由 LLM 直接生成合并后的关键词列表或主题标签。例如，将两个语义相近的主题关键词合并、去重、重新排序，并生成一个新的主题名称。
+最终得到合并后的主题集合：
+K={1,2,…,K^*}
