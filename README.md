@@ -33,7 +33,6 @@ pages
 
 ```text
 src/                 # method scripts
-  pipeline/          # MiniLM topic–dimension mapping helpers
   three_models/      # Oxford / Kearney / GCIM substitution
 configs/             # extraction rules and clustering YAML
 data/cities.csv      # 50-city list

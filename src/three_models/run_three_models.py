@@ -89,12 +89,38 @@ def rank_desc(score: pd.Series) -> pd.Series:
     return score.rank(ascending=False, method="min").astype(int)
 
 
+def _split_units(raw: str) -> list[str]:
+    parts: list[str] = []
+    for p in (raw or "").split(","):
+        u = p.strip()
+        if u and u not in parts:
+            parts.append(u)
+    return parts
+
+
+def load_named_topics(path: Path) -> tuple[pd.DataFrame, dict[int, str]]:
+    df = pd.read_csv(path)
+    df.columns = [c.strip() for c in df.columns]
+    recs = []
+    kw_map: dict[int, str] = {}
+    for _, row in df.iterrows():
+        tid = int(row["topic_id"])
+        units = _split_units(str(row.get("units") or ""))
+        rec = {
+            "topic_id": tid,
+            "label": str(row.get("label") or f"topic_{tid}").strip(),
+            "count": row.get("n_occurrences") or 0,
+        }
+        for i in range(1, 11):
+            rec[f"kw_{i}"] = units[i - 1] if i - 1 < len(units) else ""
+        recs.append(rec)
+        kw_map[tid] = ", ".join(units[:12] or units[:10])
+    return pd.DataFrame(recs), kw_map
+
+
 def build_topic_side(s6, args) -> tuple[list[dict], list[str], Any]:
-    topics_df = pd.read_csv(args.topics_merged)
-    topics_df.columns = [c.strip() for c in topics_df.columns]
-    kw_df = pd.read_csv(args.topic_keywords)
-    kw_map = {int(r["topic_id"]): str(r["keywords"]) for _, r in kw_df.iterrows()}
-    evidence_map = s6.collect_topic_evidence(args.assignments)
+    topics_df, kw_map = load_named_topics(args.topics_named)
+    evidence_map: dict = {}
 
     explanations = []
     texts = []
@@ -414,17 +440,13 @@ def refresh_official_comparisons(output_dir: Path, only: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Map topics onto Oxford / Kearney / GCIM dimensions and compare with official ranks")
-    down = PIPE / "output" / "pipeline" / "runs" / "unit_ctx_enlocal_tr_down_relabel_v1"
-    parser.add_argument("--topics-merged", type=Path, default=down / "02_merged" / "topics_merged.csv")
+    cluster = PIPE / "output" / "bertopic" / "runs" / "unit_ctx_enlocal_tr_v1"
+    down = PIPE / "output" / "pipeline" / "runs" / "unit_ctx_enlocal_tr_down_v1"
     parser.add_argument(
-        "--topic-keywords",
+        "--topics-named",
         type=Path,
-        default=down / "04_topic_dimension_mapping" / "topic_keywords_expanded.csv",
-    )
-    parser.add_argument(
-        "--assignments",
-        type=Path,
-        default=down / "02_merged" / "document_topic_assignments_merged.jsonl",
+        default=cluster / "topics_named_modobj.csv",
+        help="Named topic table from clustering (label + units)",
     )
     parser.add_argument(
         "--city-topic-scores",
@@ -450,7 +472,7 @@ def main() -> None:
     parser.add_argument(
         "--refresh-official",
         action="store_true",
-        help="Recompute official-rank tables from existing city_scores.csv without remapping",
+        help="Recompute official-rank tables from existing city_scores.csv",
     )
     excl = parser.add_mutually_exclusive_group()
     excl.add_argument(
@@ -619,7 +641,7 @@ def main() -> None:
             ["model", "comparison", "n", "spearman", "spearman_p", "kendall", "top10_overlap"],
         ].to_dict(orient="records"),
         "inputs": {
-            "topics_merged": str(args.topics_merged),
+            "topics_named": str(args.topics_named),
             "city_topic_scores": str(args.city_topic_scores),
             "visibility": str(args.visibility),
         },

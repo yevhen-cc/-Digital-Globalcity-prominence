@@ -3,7 +3,7 @@
 
 Steps:
   extract → filter → contextual cluster → name → TopicScore
-  → visibility → label remaps → three models (τ=0.20, no Exclusion)
+  → visibility → three models (τ=0.20, no Exclusion)
 
 Does not overwrite other clustering or scoring run ids.
 """
@@ -23,7 +23,6 @@ NINE = THREE_MODELS_DIR
 EXTRACT_ID = "en_plus_local_v1_translated"
 CLUSTER_ID = "unit_ctx_enlocal_tr_v1"
 DOWN_ID = "unit_ctx_enlocal_tr_down_v1"
-RELABEL_ID = "unit_ctx_enlocal_tr_down_relabel_v1"
 PAGES = ROOT / "data" / "corpus_en_plus_local_v1_translated" / "pages"
 REPORT = ROOT / "data" / "corpus_en_plus_local_v1_translated" / "translate_report.json"
 
@@ -76,7 +75,6 @@ def main() -> None:
     filtered = extract_dir / "units_filtered_modobj.jsonl"
     cluster = PIPE / "output" / "bertopic" / "runs" / CLUSTER_ID
     down = PIPE / "output" / "pipeline" / "runs" / DOWN_ID
-    relabel = PIPE / "output" / "pipeline" / "runs" / RELABEL_ID
     named = cluster / "topics_named_modobj.csv"
 
     stages = ["extract", "filter", "cluster", "name", "score", "models"]
@@ -154,33 +152,18 @@ def main() -> None:
             ]
         )
     if start <= 5:
-        run([py, str(SRC_DIR / "apply_topic_label_remaps.py")])
-        run(
-            [
-                py,
-                str(SRC_DIR / "bridge_named_topics_to_merged.py"),
-                "--topics-named",
-                str(named),
-                "--run-id",
-                RELABEL_ID,
-            ]
-        )
-        viz = relabel / "viz_enlocal_tr"
+        viz = down / "viz_enlocal_tr"
         models_out = viz / "three_models"
         run(
             [
                 py,
                 str(NINE / "run_three_models.py"),
-                "--topics-merged",
-                str(relabel / "02_merged" / "topics_merged.csv"),
-                "--topic-keywords",
-                str(relabel / "04_topic_dimension_mapping" / "topic_keywords_expanded.csv"),
-                "--assignments",
-                str(relabel / "02_merged" / "document_topic_assignments_merged.jsonl"),
+                "--topics-named",
+                str(named),
                 "--city-topic-scores",
-                str(relabel / "03_city_topic_scores" / "city_topic_scores.csv"),
+                str(down / "03_city_topic_scores" / "city_topic_scores.csv"),
                 "--visibility",
-                str(relabel / "05_city_dimension_scores" / "city_visibility.csv"),
+                str(down / "05_city_dimension_scores" / "city_visibility.csv"),
                 "--output-dir",
                 str(models_out),
                 "--only",
@@ -193,7 +176,7 @@ def main() -> None:
         corr = viz / "correlation"
         reg = viz / "regression"
         sfx = "__enlocal_tr"
-        tag = f"enlocal_tr  ·  translated en+local  ·  {RELABEL_ID}"
+        tag = f"enlocal_tr  ·  translated en+local  ·  {DOWN_ID}"
         run_if_present(
             [
                 py,
@@ -243,7 +226,7 @@ def main() -> None:
                 tag,
             ]
         )
-        print("pipeline complete", cluster, down, relabel, viz)
+        print("pipeline complete", cluster, down, viz)
 
 
 if __name__ == "__main__":

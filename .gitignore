@@ -102,6 +102,8 @@ src/run_geo_ablation_bertopic.py
 src/select_best_doc_clustering.py
 src/pipeline/map_topics_to_dimensions.py
 src/pipeline/merge_topics_llm.py
+src/apply_topic_label_remaps.py
+src/bridge_named_topics_to_merged.py
 configs/dimensions.json
 src/export_chunk_keyword_topic_links.py
 src/build_trends_visibility.py
