@@ -65,6 +65,6 @@ python src/three_models/run_three_models.py \
 
 Dimension texts: `src/three_models/dimensions/*.json`. Official ranks: `data/official_scores/`.
 
-The mapping module used by the three-model script is `legacy/6主题到世界模型维度的映射/run_topic_dimension_mapping.py` (threshold, row-normalise, fallback). That file is the mapping definition, not a separate experiment.
+The mapping module used by the three-model script is `legacy/topic_dimension_mapping/run_topic_dimension_mapping.py` (threshold, row-normalise, fallback). That file is the mapping definition, not a separate experiment.
 
 Figures, derived ranking tables, and exploratory scripts stay on the working copy and are not part of this repository.

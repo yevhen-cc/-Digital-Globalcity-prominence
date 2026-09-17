@@ -36,6 +36,7 @@ Desktop.ini
 # Large corpora, crawls, and model dumps
 data/corpus_*/
 data/analysis_ready*/
+data/google_trends/
 data/在线关注度/
 data/processed/
 data/ne_110m_land.geojson
@@ -62,6 +63,8 @@ results/
 research/
 legacy/
 context/
+# Ignore local lab directories. The non-English names below match folders that
+# exist only on the working copy and must not be published.
 1bert_topic/
 1bert_topic_meaningful_adj/
 Google_api_new/
@@ -100,6 +103,7 @@ src/build_trends_visibility_anchored.py
 configs/doc_bertopic.yaml
 configs/dimensions.yaml
 src/three_models/output/
+src/three_models/dimensions/gawc.json
 src/three_models/要求
 src/three_models/requirements.txt
 

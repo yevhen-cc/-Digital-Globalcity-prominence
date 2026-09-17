@@ -298,21 +298,21 @@ def main() -> None:
 
     # human-readable explanation
     expl = [
-        f"最佳方案: {best_row['run_name']}",
-        f"  主题数 n_topics = {best_row['n_topics']}（由数据自动产生，非预设）",
+        f"Selected run: {best_row['run_name']}",
+        f"  n_topics = {best_row['n_topics']} (data-driven; not pre-set)",
         f"  selection_score = {best_row['selection_score']}",
-        f"  SBERT轮廓系数 = {best_row['silhouette_sbert_cosine']}",
+        f"  SBERT silhouette = {best_row['silhouette_sbert_cosine']}",
         f"  DBCV(UMAP) = {best_row['dbcv_umap']}",
-        f"  离群率 = {best_row['outlier_ratio']}",
-        f"  主题规模CV = {best_row['topic_size_cv']}，最大主题占比 = {best_row['mega_topic_ratio']}",
+        f"  outlier_ratio = {best_row['outlier_ratio']}",
+        f"  topic-size CV = {best_row['topic_size_cv']}; mega-topic share = {best_row['mega_topic_ratio']}",
         "",
-        "解释要点:",
-        "1) 不再使用 |主题数-30| 偏置，因此不会仅仅因为主题变少而涨分。",
-        "2) 轮廓系数高 = 主题内部更紧、主题之间更分离。",
-        "3) DBCV 专为密度聚类设计，越高表示簇的密度结构越合理。",
-        "4) 离群率低 = 更多文档被有效归入主题；过高说明切太碎或参数过严。",
-        "5) 规模CV / mega占比 防止“一个超大主题吃掉一切”。",
-        "6) 最终主题数是上述质量最优时的伴随结果。",
+        "Notes:",
+        "1) No |n_topics-30| bonus, so fewer topics do not automatically score higher.",
+        "2) Higher silhouette: tighter within topics, larger gaps between topics.",
+        "3) DBCV is for density clustering; higher is a clearer density structure.",
+        "4) Low outlier ratio: more documents assigned; too high means over-fragmented or too strict.",
+        "5) Size CV / mega share penalise one giant topic.",
+        "6) The topic count is a by-product of the selected quality scores.",
     ]
     (out_dir / "best_explanation.txt").write_text("\n".join(expl), encoding="utf-8")
     print("\n".join(expl))

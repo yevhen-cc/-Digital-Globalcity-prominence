@@ -20,7 +20,7 @@ status: active
 ## Not in this repository
 
 - English and local-language Google result pages (working archive: `data/corpus_en_plus_local_v1/` and `…_translated/`)
-- Google Trends time series (`data/在线关注度/`)
+- Google Trends time series (local working archive; not redistributed)
 - Embeddings, HDBSCAN models, page–topic JSONL dumps
 
 Page JSONL schema (one object per line):

@@ -443,7 +443,7 @@ def main() -> None:
     report = {
         "run_id": args.run_id,
         "run_timestamp_utc": datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S"),
-        "logic_source": "legacy/6主题到世界模型维度的映射/run_topic_dimension_mapping.py",
+        "logic_source": "legacy/topic_dimension_mapping/run_topic_dimension_mapping.py",
         "embedding_model": emb_model,
         "tau": tau,
         "top_n_dims": top_n,

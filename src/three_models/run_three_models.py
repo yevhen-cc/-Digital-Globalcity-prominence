@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-将世界城市模型的维度代入第6步（主题→维度映射）与第7–8步（城市维度分），
-再与官方名次/评级/等级对照。默认跑牛津 / 科尔尼 / GCIM；GaWC 用 --only gawc 单独跑。
+Map Oxford / Kearney / GCIM dimension texts onto the topic space
+and compare city scores with official ranks.
 """
 from __future__ import annotations
 
@@ -21,8 +21,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics.pairwise import cosine_similarity
 
-STEP6_DIR = LEGACY_DIR / "6主题到世界模型维度的映射"
-STEP78_DIR = LEGACY_DIR / "78计算城市世界模型维度分值"
+STEP6_DIR = LEGACY_DIR / "topic_dimension_mapping"
 HERE = Path(__file__).resolve().parent
 
 import sys
@@ -44,7 +43,7 @@ GCIM_ORDINAL = {
     "3-C": 10,
 }
 
-# 1 = 最高一体化。GaWC 不公布 GNC 数值，只公布等级；等级内城市并列。
+# 1 = most integrated. GaWC publishes classes only, not GNC scores; cities in a class are tied.
 GAWC_CLASS_ORDINAL = {
     "Alpha++": 1,
     "Alpha+": 2,
@@ -260,7 +259,7 @@ def write_gawc_diagnostics(
     out_m: Path,
     dims: list[dict],
 ) -> None:
-    """GaWC 没有分维官方名次；按 2024 等级汇总 mean S，并写分维摘要。"""
+    """Summarise mean S by GaWC class; write a per-dimension table."""
     cmp = city_cmp.copy()
     if "aps_core_S" not in cmp.columns:
         cmp["aps_core_S"] = cmp["S_1"] + cmp["S_3"] + cmp["S_4"] + cmp["S_5"]
@@ -299,8 +298,7 @@ def write_gawc_diagnostics(
             {
                 "model": "gawc",
                 "dimension_id": did,
-                "dimension_en": d["name"],
-                "dimension_zh": d.get("name_zh", ""),
+                "dimension_name": d["name"],
                 "weight": d["weight"],
                 "mean_S": round(float(s.mean()), 4),
                 "mean_S_pct": round(float(s.mean()) * 100, 2),
@@ -356,12 +354,12 @@ def compare_model(model_id: str, scored: pd.DataFrame, official: pd.DataFrame, d
             }
         )
 
-    add("overall_S vs official_rank", df["pred_rank_S"], df["official_overall_rank"], "双方均为名次，1=最好")
-    add("overall_adjusted vs official_rank", df["pred_rank_adjusted"], df["official_overall_rank"], "S×可见度后再排名")
-    add("visibility_only vs official_rank", df["pred_rank_visibility"], df["official_overall_rank"], "基线：只用在线可见度")
+    add("overall_S vs official_rank", df["pred_rank_S"], df["official_overall_rank"], "Both series are ranks; 1 = best")
+    add("overall_adjusted vs official_rank", df["pred_rank_adjusted"], df["official_overall_rank"], "Rank after S x visibility")
+    add("visibility_only vs official_rank", df["pred_rank_visibility"], df["official_overall_rank"], "Baseline: visibility only")
 
     if model_id == "gcim":
-        add("overall_S vs gcim_rating_ordinal", df["pred_rank_S"], df["gcim_ordinal"], "1-S=1 … 3-B=9，覆盖全部50城")
+        add("overall_S vs gcim_rating_ordinal", df["pred_rank_S"], df["gcim_ordinal"], "1-S=1 ... 3-B=9; all 50 cities")
         add("overall_adjusted vs gcim_rating_ordinal", df["pred_rank_adjusted"], df["gcim_ordinal"], "")
         add("visibility_only vs gcim_rating_ordinal", df["pred_rank_visibility"], df["gcim_ordinal"], "")
 
@@ -370,24 +368,24 @@ def compare_model(model_id: str, scored: pd.DataFrame, official: pd.DataFrame, d
             "overall_S vs gawc_class_ordinal",
             df["pred_rank_S"],
             df["gawc_class_ordinal"],
-            "等权合成在 TopicScore 与 M 均行归一化时近似恒定，名次主要由舍入误差决定，不宜解读",
+            "Equal-weight overall S is nearly constant after row-normalised TopicScore and M; ranks are not interpretable",
         )
-        add("overall_adjusted vs gawc_class_ordinal", df["pred_rank_adjusted"], df["gawc_class_ordinal"], "退化成可见度排序")
+        add("overall_adjusted vs gawc_class_ordinal", df["pred_rank_adjusted"], df["gawc_class_ordinal"], "Collapses to a visibility ranking")
         add("visibility_only vs gawc_class_ordinal", df["pred_rank_visibility"], df["gawc_class_ordinal"], "")
         add(
             "overall_S vs published_list_ordinal",
             df["pred_rank_S"],
             df["published_list_ordinal"],
-            "辅对照：官网分类名单按连通度排序的序号，不是官方名次",
+            "Auxiliary: published list order, not an official rank",
         )
-        # 等权 overall 退化后：用会计+金融+法律+咨询（剔除被文化主题占满的广告维）
+        # After equal-weight overall collapses: accountancy+finance+law+consultancy (drop advertising)
         df["aps_core_S"] = df["S_1"] + df["S_3"] + df["S_4"] + df["S_5"]
         df["pred_rank_aps_core"] = rank_desc(df["aps_core_S"])
         add(
             "aps_core excl. advertising vs gawc_class_ordinal",
             df["pred_rank_aps_core"],
             df["gawc_class_ordinal"],
-            "S_会计+金融+法律+咨询；广告维吃掉约60%语义且多来自文化主题",
+            "S_accountancy+finance+law+consultancy; advertising absorbs ~60% of the mass from culture topics",
         )
         add(
             "aps_core excl. advertising vs published_list_ordinal",
@@ -401,7 +399,7 @@ def compare_model(model_id: str, scored: pd.DataFrame, official: pd.DataFrame, d
                 f"dim{did}_{d['name']} S-rank vs gawc_class_ordinal",
                 df[f"pred_rank_S_{did}"],
                 df["gawc_class_ordinal"],
-                "分维对照：网页语义在该 APS 行业上的份额 vs GaWC 2024 等级序",
+                "Per-dimension share of web semantics vs GaWC 2024 class order",
             )
 
     if model_id == "oxford":
@@ -417,7 +415,7 @@ def compare_model(model_id: str, scored: pd.DataFrame, official: pd.DataFrame, d
                 f"dim{did}_{dims[did - 1]['name']} S-rank vs official dim rank",
                 df[f"pred_rank_S_{did}"],
                 df[col],
-                "50城内重排名对照OEGCI全球名次的相对顺序",
+                "Within-sample rank order vs OEGCI global dimension ranks",
             )
 
     score_for_map = df["aps_core_S"] if model_id == "gawc" and "aps_core_S" in df.columns else df["overall_S"]
@@ -468,7 +466,7 @@ def refresh_official_comparisons(output_dir: Path, only: str) -> None:
         scored_path = out_m / "city_scores.csv"
         dim_path = out_m / "dimension_definitions.json"
         if not scored_path.exists() or not dim_path.exists():
-            raise SystemExit(f"refresh-official 缺少 {scored_path.name} 或 {dim_path.name}（{out_m}）")
+            raise SystemExit(f"refresh-official missing {scored_path.name} or {dim_path.name} ({out_m})")
         scored = pd.read_csv(scored_path)
         scored.columns = [c.strip() for c in scored.columns]
         dims = json.loads(dim_path.read_text(encoding="utf-8"))
@@ -523,7 +521,7 @@ def refresh_official_comparisons(output_dir: Path, only: str) -> None:
             ["model", "comparison", "n", "spearman", "spearman_p", "kendall", "top10_overlap"],
         ].to_dict(orient="records")
         summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"refresh-official 完成: {output_dir}")
+    print(f"refresh-official done: {output_dir}")
     print(
         metrics_all[metrics_all["comparison"].str.contains("overall_S vs")][
             ["model", "comparison", "n", "spearman", "kendall", "top10_overlap"]
@@ -532,56 +530,57 @@ def refresh_official_comparisons(output_dir: Path, only: str) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="世界城市模型代入第6+78步并与官方结果对照")
-    parser.add_argument("--topics-merged", type=Path, default=LEGACY_DIR / "2LLM 迭代合并相似主题" / "output" / "topics_merged.csv")
+    parser = argparse.ArgumentParser(description="Map topics onto Oxford / Kearney / GCIM dimensions and compare with official ranks")
+    down = PIPE / "output" / "pipeline" / "runs" / "unit_ctx_enlocal_tr_down_relabel_v1"
+    parser.add_argument("--topics-merged", type=Path, default=down / "02_merged" / "topics_merged.csv")
     parser.add_argument(
         "--topic-keywords",
         type=Path,
-        default=LEGACY_DIR / "345网页、主题和城市之间的关系" / "output" / "topic_keywords_expanded.csv",
+        default=down / "04_topic_dimension_mapping" / "topic_keywords_expanded.csv",
     )
     parser.add_argument(
         "--assignments",
         type=Path,
-        default=LEGACY_DIR / "2LLM 迭代合并相似主题" / "output" / "document_topic_assignments_merged.jsonl",
+        default=down / "02_merged" / "document_topic_assignments_merged.jsonl",
     )
     parser.add_argument(
         "--city-topic-scores",
         type=Path,
-        default=LEGACY_DIR / "345网页、主题和城市之间的关系" / "output" / "city_topic_scores.csv",
+        default=down / "03_city_topic_scores" / "city_topic_scores.csv",
     )
     parser.add_argument(
         "--visibility",
         type=Path,
-        default=STEP78_DIR / "output" / "city_visibility.csv",
-        help="复用第78步已算好的 Visibility_c，避免重扫 jsonl",
+        default=down / "05_city_dimension_scores" / "city_visibility.csv",
+        help="Reuse precomputed Visibility_c instead of rescanning JSONL",
     )
     parser.add_argument("--output-dir", type=Path, default=HERE / "output")
-    parser.add_argument("--tau", type=float, default=0.20, help="官方维度文本与主题相似度偏低，敏感性分析后取 0.20（0.30 会导致几乎全部回退 argmax）")
+    parser.add_argument("--tau", type=float, default=0.20, help="Cosine threshold; 0.20 after sensitivity (0.30 falls back to argmax almost everywhere)")
     parser.add_argument("--top-n-dims", type=int, default=None)
     parser.add_argument("--embedding-model", type=str, default="sentence-transformers/all-MiniLM-L6-v2")
     parser.add_argument(
         "--only",
         type=str,
         default="",
-        help="只跑指定模型，逗号分隔。例：gawc。默认 oxford,kearney,gcim（不含 GaWC，避免覆盖已有三模型对照表）",
+        help="Comma-separated model ids. Default: oxford,kearney,gcim",
     )
     parser.add_argument(
         "--refresh-official",
         action="store_true",
-        help="只按已有 city_scores.csv 重算与官方名次对照，不重做主题映射",
+        help="Recompute official-rank tables from existing city_scores.csv without remapping",
     )
     excl = parser.add_mutually_exclusive_group()
     excl.add_argument(
         "--include-exclusion",
         dest="include_exclusion",
         action="store_true",
-        help="在 D_d 嵌入文本中拼 Exclusion criteria（默认不拼）",
+        help="Append Exclusion criteria to D_d (off by default)",
     )
     excl.add_argument(
         "--no-exclusion",
         dest="include_exclusion",
         action="store_false",
-        help="不拼 Exclusion（默认）",
+        help="Do not append Exclusion (default)",
     )
     parser.set_defaults(include_exclusion=False)
     args = parser.parse_args()
@@ -596,23 +595,18 @@ def main() -> None:
     all_models = [
         ("oxford", HERE / "dimensions" / "oxford_oegci.json", "Oxford Economics Global Cities Index 2025"),
         ("kearney", HERE / "dimensions" / "kearney_gci.json", "Kearney Global Cities Index 2025"),
-        ("gcim", HERE / "dimensions" / "gcim.json", "GCIM Mid 2025（权重为研究假设 30/30/25/15）"),
-        (
-            "gawc",
-            HERE / "dimensions" / "gawc.json",
-            "GaWC 2024 interlocking network（APS 五行业；等权 20% 为研究假设，官网无百分比权重）",
-        ),
+        ("gcim", HERE / "dimensions" / "gcim.json", "GCIM Mid 2025 (weights 30/30/25/15 are a research assumption)"),
     ]
     if args.only.strip():
         wanted = {x.strip() for x in args.only.split(",") if x.strip()}
         unknown = wanted - {m[0] for m in all_models}
         if unknown:
-            raise SystemExit(f"未知模型 id: {sorted(unknown)}；可选 { [m[0] for m in all_models] }")
+            raise SystemExit(f"unknown model id: {sorted(unknown)}; choose from {[m[0] for m in all_models]}")
         models = [m for m in all_models if m[0] in wanted]
     else:
-        models = [m for m in all_models if m[0] != "gawc"]
+        models = list(all_models)
 
-    print("加载主题解释并编码（只做一次）...")
+    print("Encoding topic explanations (once)...")
     explanations, _texts, topic_emb, encoder = build_topic_side(s6, args)
     with (args.output_dir / "topic_explanations.jsonl").open("w", encoding="utf-8") as f:
         for exp in explanations:
@@ -677,7 +671,7 @@ def main() -> None:
         all_cities.append(city_cmp.assign(model=model_id))
 
         mapped["sens"].assign(model=model_id).to_csv(out_m / "tau_sensitivity.csv", index=False, encoding="utf-8-sig")
-        print(f"  fallback topics (sim<τ 全零回退argmax): {mapped['n_fallback']}")
+        print(f"  fallback topics (sim<tau all-zero -> argmax): {mapped['n_fallback']}")
         headline_key = (
             "aps_core excl. advertising vs gawc_class_ordinal" if model_id == "gawc" else "overall_S vs official_rank"
         )
@@ -749,7 +743,7 @@ def main() -> None:
         "n_topics": len(explanations),
         "n_cities": len(city_topics),
         "formulas": {
-            "M": "M_{k,d}=sim'_{k,d}/sum_d sim'_{k,d}, sim'=0 if sim<τ; 全零行回退 argmax",
+            "M": "M_{k,d}=sim'_{k,d}/sum_d sim'_{k,d}, sim'=0 if sim<tau; all-zero rows fall back to argmax",
             "S": "S_{c,d}=sum_k TopicScore_{c,k} M_{k,d}",
             "overall_S": "sum_d w_d S_{c,d}",
             "overall_adjusted": "overall_S * Visibility'_c",
@@ -785,7 +779,7 @@ def main() -> None:
     with summary_path.open("w", encoding="utf-8") as f:
         json.dump(summary, f, ensure_ascii=False, indent=2)
 
-    print(f"\n完成。输出目录: {args.output_dir}")
+    print(f"\nDone. Output: {args.output_dir}")
     print(metrics_all[metrics_all["comparison"].str.contains("overall_S vs")][
         ["model", "comparison", "n", "spearman", "kendall", "top10_overlap"]
     ].to_string(index=False))

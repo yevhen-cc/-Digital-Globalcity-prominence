@@ -347,17 +347,17 @@ def main() -> None:
             n_occ_map += 1
 
     expl = [
-        f"最佳方案: {best_row['run_name']}",
-        f"  主题数 n_topics = {best_row['n_topics']}（扫描选出，非预设 37）",
+        f"Selected run: {best_row['run_name']}",
+        f"  n_topics = {best_row['n_topics']} (from the scan; not a pre-set 37)",
         f"  selection_score = {best_row['selection_score']}",
-        f"  SBERT轮廓 = {best_row['silhouette_sbert_cosine']}",
+        f"  SBERT silhouette = {best_row['silhouette_sbert_cosine']}",
         f"  DBCV(UMAP) = {best_row['dbcv_umap']}",
-        f"  离群率 = {best_row['outlier_ratio']}",
-        f"  规模CV = {best_row['topic_size_cv']}  mega占比 = {best_row['mega_topic_ratio']}",
+        f"  outlier_ratio = {best_row['outlier_ratio']}",
+        f"  size CV = {best_row['topic_size_cv']}  mega share = {best_row['mega_topic_ratio']}",
         f"  embed_field={args.embed_field} mask_cities={args.mask_cities} "
         f"sentence_pool={args.sentence_pool if args.embed_field == 'sentence' else '-'}",
         "",
-        "评分不含 |K-37| / |K-30|。嵌入一次、UMAP 一次，只扫 HDBSCAN。",
+        "Score does not use |K-37| / |K-30|. Embed once, UMAP once, scan HDBSCAN only.",
         f"occurrence rows written: {n_occ_map}",
     ]
     (out_dir / "best_explanation.txt").write_text("\n".join(expl), encoding="utf-8")

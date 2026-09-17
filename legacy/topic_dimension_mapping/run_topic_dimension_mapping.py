@@ -1,7 +1,8 @@
 """
-第六阶段：主题到世界模型维度的映射
-按 要求 文档：构建 E_k / D_d、计算语义相似度、阈值过滤、标准化得到 M_{k,d}，
-并进一步计算城市维度分值 DimensionScore_{c,d} = sum_k TopicScore_{c,k} * M_{k,d}。
+Topic-to-dimension mapping.
+
+Build E_k / D_d, cosine similarity, threshold, row-normalise to M_{k,d},
+then DimensionScore_{c,d} = sum_k TopicScore_{c,k} * M_{k,d}.
 """
 
 from __future__ import annotations
@@ -188,37 +189,38 @@ def compute_city_dimension_scores(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="主题—世界模型维度映射")
-    base = Path(__file__).resolve().parent
-    parser.add_argument("--topics-merged", type=Path, default=base.parent / "2LLM 迭代合并相似主题" / "output" / "topics_merged.csv")
+    parser = argparse.ArgumentParser(description="Topic-to-dimension mapping")
+    repo = Path(__file__).resolve().parents[2]
+    down = repo / "impression_units" / "output" / "pipeline" / "runs" / "unit_ctx_enlocal_tr_down_relabel_v1"
+    parser.add_argument("--topics-merged", type=Path, default=down / "02_merged" / "topics_merged.csv")
     parser.add_argument(
         "--topic-keywords",
         type=Path,
-        default=base.parent / "345网页、主题和城市之间的关系" / "output" / "topic_keywords_expanded.csv",
+        default=down / "04_topic_dimension_mapping" / "topic_keywords_expanded.csv",
     )
-    parser.add_argument("--assignments", type=Path, default=base.parent / "2LLM 迭代合并相似主题" / "output" / "document_topic_assignments_merged.jsonl")
+    parser.add_argument("--assignments", type=Path, default=down / "02_merged" / "document_topic_assignments_merged.jsonl")
     parser.add_argument(
         "--city-topic-scores",
         type=Path,
-        default=base.parent / "345网页、主题和城市之间的关系" / "output" / "city_topic_scores.csv",
+        default=down / "03_city_topic_scores" / "city_topic_scores.csv",
     )
-    parser.add_argument("--dimensions", type=Path, default=base / "world_model_dimensions.json")
-    parser.add_argument("--output-dir", type=Path, default=base / "output")
-    parser.add_argument("--tau", type=float, default=0.30, help="相似度阈值 τ")
-    parser.add_argument("--top-n-dims", type=int, default=None, help="每主题仅保留 top-n 维度后再标准化")
+    parser.add_argument("--dimensions", type=Path, default=repo / "configs" / "dimensions.json")
+    parser.add_argument("--output-dir", type=Path, default=Path(__file__).resolve().parent / "output")
+    parser.add_argument("--tau", type=float, default=0.30, help="Cosine similarity threshold tau")
+    parser.add_argument("--top-n-dims", type=int, default=None, help="Keep only top-n dimensions per topic before normalising")
     parser.add_argument("--embedding-model", type=str, default=EMBEDDING_MODEL)
     excl = parser.add_mutually_exclusive_group()
     excl.add_argument(
         "--include-exclusion",
         dest="include_exclusion",
         action="store_true",
-        help="在 D_d 嵌入文本中拼 Exclusion criteria（默认不拼）",
+        help="Append Exclusion criteria to D_d (off by default)",
     )
     excl.add_argument(
         "--no-exclusion",
         dest="include_exclusion",
         action="store_false",
-        help="不拼 Exclusion（默认）",
+        help="Do not append Exclusion (default)",
     )
     parser.set_defaults(include_exclusion=False)
     args = parser.parse_args()
@@ -226,7 +228,7 @@ def main() -> None:
     args.output_dir.mkdir(parents=True, exist_ok=True)
     include_exclusion = bool(args.include_exclusion)
 
-    print("1. 加载主题与维度定义...")
+    print("1. Load topics and dimension definitions...")
     topics_df = pd.read_csv(args.topics_merged)
     topics_df.columns = [c.strip() for c in topics_df.columns]
     kw_df = pd.read_csv(args.topic_keywords)
@@ -261,9 +263,9 @@ def main() -> None:
     with (args.output_dir / "dimension_definitions.json").open("w", encoding="utf-8") as f:
         json.dump(dim_records, f, ensure_ascii=False, indent=2)
 
-    print(f"   主题数: {len(topic_texts)}, 维度数: {len(dim_texts)}")
+    print(f"   topics: {len(topic_texts)}, dimensions: {len(dim_texts)}")
 
-    print("2. 计算语义向量与余弦相似度 sim_{k,d}...")
+    print("2. Encode texts and cosine similarity sim_{k,d}...")
     model = SentenceTransformer(args.embedding_model)
     topic_emb = model.encode(topic_texts, normalize_embeddings=True, show_progress_bar=True)
     dim_emb = model.encode(dim_texts, normalize_embeddings=True, show_progress_bar=True)
@@ -274,16 +276,16 @@ def main() -> None:
     sim_df.index.name = "topic_id"
     sim_df.to_csv(args.output_dir / "similarity_matrix.csv", encoding="utf-8-sig")
 
-    print("3. 阈值敏感性分析...")
+    print("3. Tau sensitivity...")
     tau_grid = [0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45]
     sens_df = run_tau_sensitivity(sim, tau_grid)
     sens_df.to_csv(args.output_dir / "tau_sensitivity.csv", index=False, encoding="utf-8-sig")
 
-    print(f"4. 应用阈值 τ={args.tau} 并标准化得到 M_{{k,d}}...")
+    print(f"4. Apply tau={args.tau} and row-normalise M_{{k,d}}...")
     sim_filtered = apply_threshold(sim, args.tau)
     m_matrix = normalize_rows(sim_filtered, top_n=args.top_n_dims)
 
-    # 对阈值后全零行，回退到最大相似度维度
+    # All-zero rows after the threshold fall back to the max-similarity dimension
     for i in range(m_matrix.shape[0]):
         if m_matrix[i].sum() == 0:
             j = int(np.argmax(sim[i]))
@@ -297,7 +299,7 @@ def main() -> None:
     m_df.index.name = "topic_id"
     m_df.reset_index().to_csv(args.output_dir / "topic_dimension_mapping_M.csv", index=False, encoding="utf-8-sig")
 
-    # 长表：便于查看每个主题映射到哪些维度
+    # Long table: which dimensions each topic maps to
     map_long = []
     dim_name = {d["dimension_id"]: d["name"] for d in dimensions}
     topic_label = {t["topic_id"]: t["label"] for t in topic_explanations}
@@ -317,7 +319,7 @@ def main() -> None:
                 )
     pd.DataFrame(map_long).to_csv(args.output_dir / "topic_dimension_mapping_long.csv", index=False, encoding="utf-8-sig")
 
-    print("5. 计算城市世界模型维度分值...")
+    print("5. City dimension scores...")
     city_dim_df = compute_city_dimension_scores(args.city_topic_scores, m_df.reset_index(), topic_ids, dim_ids)
     city_dim_df.to_csv(args.output_dir / "city_dimension_scores.csv", index=False, encoding="utf-8-sig")
 
@@ -360,7 +362,7 @@ def main() -> None:
     with (args.output_dir / "run_summary.json").open("w", encoding="utf-8") as f:
         json.dump(summary, f, ensure_ascii=False, indent=2)
 
-    print(f"\n完成。输出目录: {args.output_dir}")
+    print(f"\nDone. Output: {args.output_dir}")
 
 
 if __name__ == "__main__":

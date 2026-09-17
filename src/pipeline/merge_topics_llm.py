@@ -87,7 +87,7 @@ def resolve_openai_settings(mcfg: dict) -> tuple[str, str, str]:
     file_vals: dict[str, str] = {}
     for p in (
         PIPE / ".env",
-        PIPE.parent / "2LLM 迭代合并相似主题" / ".env",
+        PIPE.parent / "legacy" / "llm_merge" / ".env",
     ):
         file_vals.update(load_dotenv_file(p))
 
@@ -950,8 +950,7 @@ def main() -> None:
     api_key, base_url, model_default = resolve_openai_settings(mcfg)
     if not api_key:
         raise SystemExit(
-            "缺少 OPENAI_API_KEY（环境变量、impression_units/.env 或 "
-            "`2LLM 迭代合并相似主题/.env`）"
+            "Missing OPENAI_API_KEY (environment, impression_units/.env, or a local .env)"
         )
 
     model = args.model or model_default

@@ -16,7 +16,7 @@ umap:
   random_state: 42
 
 hdbscan:
-  # full_v2_sweep 选中 mcs80_eom（约 29 主题）；更细可改 40/60
+  # Locked scan selected mcs80_eom (~29 topics) on full_v2_sweep; 40/60 is finer
   min_cluster_size: 80
   cluster_selection_method: eom
   metric: euclidean
@@ -31,17 +31,17 @@ sweep:
     - {min_cluster_size: 80, cluster_selection_method: eom}
     - {min_cluster_size: 100, cluster_selection_method: eom}
 
-# 第4步：代表性关键词 = 完整 impression unit（adj+noun 短语）
-# unit_ctfidf = 整条短语作为一个 token 做 c-TF-IDF（可选按出现次数加权）
-# unit_freq   = 主题内按出现频次排序（不用 c-TF-IDF）
+# Step: representative keywords = full impression unit (adj+noun phrase)
+# unit_ctfidf = treat the whole phrase as one token for c-TF-IDF (optional occurrence weights)
+# unit_freq   = sort by within-topic frequency (no c-TF-IDF)
 representation:
   mode: unit_ctfidf
-  # 更新表征时按语料出现次数加权（避免“每个短语只出现1次”导致 c-TF-IDF 只看稀有度）
+  # Weight by corpus occurrence so c-TF-IDF is not driven only by hapaxes
   weight_by_occurrence: true
   max_weight: 30
 
 vectorizer:
-  # 仅在 mode=word_ngrams 时使用；unit_* 模式忽略
+  # Used only when mode=word_ngrams; ignored for unit_* modes
   ngram_range: [1, 2]
   min_df: 1
   max_df: 1.0

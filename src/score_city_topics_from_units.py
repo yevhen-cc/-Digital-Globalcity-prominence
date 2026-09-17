@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Page/city topic scores from unit occurrence bags (三').
+"""Page/city topic scores from unit occurrence bags.
 
 θ_{p,k} = n_{p,k} / sum_j n_{p,j} where n = count of units on page p with topic_id=k.
 No document hard-cluster fallback. Unassigned pages (no k>=0 units) are dropped
