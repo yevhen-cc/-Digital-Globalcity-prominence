@@ -38,6 +38,7 @@ data/corpus_*/
 data/analysis_ready*/
 data/在线关注度/
 data/processed/
+data/ne_110m_land.geojson
 **/1last_data/
 **/*.zip
 **/*.parquet
@@ -51,20 +52,56 @@ translation_cache.jsonl
 **/*.jsonl
 !data/sample/**/*.jsonl
 
-# Pipeline run dumps (full embeddings, jsonl assignments, HTML)
+# Local run dumps
 **/output/
 **/runs/
-impression_units/output/
-research/experiments/**/output/
-research/experiments/**/runs/
+impression_units/
 
-# Lab-only notes and third-party report text
+# Local-only: figures, derived tables, lab notes, old/exploratory methods
+results/
+research/
+legacy/
 context/
-research/notes/
-research/survey/raw/
-research/survey/2026-09-14-eccv-2026.md
-research/survey/2026-09-14-eccv-2026-spatial.md
-research/reports/si_topic_pipeline/package-lock.json
+1bert_topic/
+1bert_topic_meaningful_adj/
+Google_api_new/
+2LLM */
+345网页、主题和城市之间的关系/
+6主题到世界模型维度的映射/
+78计算城市世界模型维度分值/
+9三模型代入与对照/
+src/plot_*.py
+src/pipeline/plot_*.py
+src/pipeline/run_k37_redraw.py
+src/pipeline/rename_topics_distinctive.py
+src/pipeline/audit_k37_process.py
+src/pipeline/run_downstream.py
+src/pipeline/export_topics_for_llm.py
+src/pipeline/score_city_topics.py
+src/pipeline/score_city_dimensions.py
+src/three_models/plot_*.py
+src/three_models/run_residual_regression.py
+src/three_models/run_dimension_correlations.py
+src/three_models/apply_rank_mapping.py
+src/three_models/summarize_dimensions.py
+src/three_models/README.md
+src/run_alt_algorithm_concordance.py
+src/run_unit_clustering_stability.py
+src/run_page_chunk_fullencode.py
+src/run_doc_bertopic.py
+src/run_pipeline_doc_then_unit.py
+src/select_best_sentence_chunks.py
+src/represent_unit_ctfidf.py
+src/probe_unit_context_pairs.py
+src/eval_unit_clustering_run.py
+src/export_chunk_keyword_topic_links.py
+src/build_trends_visibility.py
+src/build_trends_visibility_anchored.py
+configs/doc_bertopic.yaml
+configs/dimensions.yaml
+src/three_models/output/
+src/three_models/要求
+src/three_models/requirements.txt
 
 # Office binaries and generated figures
 *.docx

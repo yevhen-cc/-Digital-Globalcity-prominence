@@ -13,10 +13,9 @@ status: active
 
 | Path | Contents |
 | --- | --- |
-| `city_intersection_top150_plus_africa_sa.csv` | 50-city analysis list |
+| `data/cities.csv` | 50-city analysis list |
 | `data/sample/pages/` | Synthetic JSONL pages for a smoke test |
-| `research/survey/model_scores_50cities/` | Derived official scores for those 50 cities |
-| `results/` | Released tables from the locked 68-topic run |
+| `data/official_scores/` | Derived official ranks for those 50 cities |
 
 ## Not in this repository
 

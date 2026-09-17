@@ -1,8 +1,0 @@
-{
-  "name": "si-topic-pipeline",
-  "private": true,
-  "description": "Build Nature-style Supplementary Information docx",
-  "dependencies": {
-    "docx": "8.5.0"
-  }
-}
