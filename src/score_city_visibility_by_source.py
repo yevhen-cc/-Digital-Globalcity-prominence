@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
-"""City visibility from merged pages, blended by corpus_source (same logic as TS).
+"""City Visibility'_c (online network effect) from page ranks and text length.
+
+Writes city_visibility.csv. A later step (`run_three_models.py --visibility`)
+reads that file: overall_adjusted = overall_S * Visibility'_c.
 
 V_c,src = sum_p w_{c,p} * text_length_p  within one source
 equal:            V = 0.5 V_en + 0.5 V_loc if both sources have pages, else the one that exists

@@ -214,6 +214,12 @@ def main() -> None:
                 elif got:
                     labels = got
                     method = "llm_partial_plus_offline"
+            else:
+                print(
+                    "No OPENAI_API_KEY in the environment or .env; naming topics offline. "
+                    "Copy .env.example to .env and set your own key to use an LLM.",
+                    flush=True,
+                )
         except Exception as exc:
             print(f"LLM naming skipped: {exc}")
 

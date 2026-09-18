@@ -12,7 +12,7 @@ import yaml
 _SRC = Path(__file__).resolve().parents[1]
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
-from paths import PIPE_DIR as PIPE, CONFIGS_DIR, LEGACY_DIR
+from paths import REPO_ROOT, CONFIGS_DIR
 
 DEFAULT_CFG = CONFIGS_DIR / "downstream.yaml"
 
@@ -37,12 +37,8 @@ def load_dotenv_file(path: Path) -> dict[str, str]:
 
 
 def resolve_openai_settings(mcfg: dict) -> tuple[str, str, str]:
-    file_vals: dict[str, str] = {}
-    for p in (
-        PIPE / ".env",
-        LEGACY_DIR / "llm_merge" / ".env",
-    ):
-        file_vals.update(load_dotenv_file(p))
+    """Read the caller's own key: process env, then repository-root `.env`."""
+    file_vals = load_dotenv_file(REPO_ROOT / ".env")
 
     def get(name: str, default: str = "") -> str:
         return os.environ.get(name) or file_vals.get(name) or default

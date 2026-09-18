@@ -2,7 +2,7 @@
 title: Pipeline reproduction
 created: 2026-09-17
 author: AI-assisted
-last_updated: 2026-09-17
+last_updated: 2026-09-18
 updated_by: AI-assisted
 status: active
 ---
@@ -12,6 +12,8 @@ status: active
 Contextual unit clustering `unit_ctx_enlocal_tr_v1` (68 topics), then topic–dimension mapping with \(\tau=0.20\) and `--no-exclusion`.
 
 Run from the repository root. On Windows, `python` means `.venv\Scripts\python.exe`.
+
+Optional LLM steps (translate, topic names) use **your** key: copy `.env.example` to `.env` and set `OPENAI_API_KEY`. Without a key, naming uses an offline rule; translation will stop.
 
 ## 1. Pages
 
@@ -55,7 +57,17 @@ One-shot after translation has finished:
 python src/run_enlocal_translated_pipeline.py --from-stage extract
 ```
 
-## 3. Scores and mapping
+## 3. Scores, Visibility, mapping
+
+Each parameter is written to a file, then a later command reads that file.
+
+| Parameter | Computed by | Output file | Used by |
+| --- | --- | --- | --- |
+| \(S_{c,k}\) (TopicScore) | `score_city_topics_from_units.py` | `…/03_city_topic_scores/city_topic_scores.csv` | `run_three_models.py --city-topic-scores` |
+| Visibility'_c (online network effect) | `score_city_visibility_by_source.py` | `…/05_city_dimension_scores/city_visibility.csv` | `run_three_models.py --visibility` |
+| \(M_{k,d}\), \(S_{c,d}\), overall_adjusted | `three_models/run_three_models.py` | model output dir | comparison with official ranks |
+
+`overall_adjusted = overall_S × Visibility'_c`.
 
 ```bash
 python src/score_city_topics_from_units.py \
@@ -75,6 +87,17 @@ python src/three_models/run_three_models.py \
   --visibility impression_units/output/pipeline/runs/unit_ctx_enlocal_tr_down_v1/05_city_dimension_scores/city_visibility.csv \
   --only oxford,kearney,gcim --tau 0.20 --no-exclusion
 ```
+
+If you have Google Trends series locally (not in this repository), you can write the same Visibility file instead:
+
+```bash
+python src/build_trends_visibility.py \
+  --src data/google_trends \
+  --cities impression_units/output/pipeline/runs/unit_ctx_enlocal_tr_down_v1/03_city_topic_scores/city_topic_scores.csv \
+  --out impression_units/output/pipeline/runs/unit_ctx_enlocal_tr_down_v1/05_city_dimension_scores/city_visibility.csv
+```
+
+Then pass that `--out` path to `run_three_models.py --visibility`.
 
 Dimension texts: `src/three_models/dimensions/oxford_oegci.json`, `kearney_gci.json`, `gcim.json`.
 

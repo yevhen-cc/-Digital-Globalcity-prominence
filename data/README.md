@@ -22,7 +22,7 @@ status: active
 ## Not in this repository
 
 - English and local-language Google result pages (working archive: `data/corpus_en_plus_local_v1/` and `…_translated/`)
-- Google Trends time series (local working archive; not redistributed)
+- Google Trends time series (working archive, e.g. `data/google_trends/`; not redistributed). Use `src/build_trends_visibility.py` if you have your own series.
 - Embeddings, HDBSCAN models, page–topic JSONL dumps
 
 Page JSONL schema (one object per line):

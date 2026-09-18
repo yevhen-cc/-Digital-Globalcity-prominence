@@ -106,7 +106,6 @@ src/apply_topic_label_remaps.py
 src/bridge_named_topics_to_merged.py
 configs/dimensions.json
 src/export_chunk_keyword_topic_links.py
-src/build_trends_visibility.py
 src/build_trends_visibility_anchored.py
 configs/doc_bertopic.yaml
 configs/dimensions.yaml

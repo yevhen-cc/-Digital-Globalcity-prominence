@@ -457,7 +457,7 @@ def main() -> None:
         "--visibility",
         type=Path,
         default=down / "05_city_dimension_scores" / "city_visibility.csv",
-        help="Reuse precomputed Visibility_c instead of rescanning JSONL",
+        help="city_visibility.csv from the Visibility step (online network effect Visibility'_c)",
     )
     parser.add_argument("--output-dir", type=Path, default=HERE / "output")
     parser.add_argument("--tau", type=float, default=0.20, help="Cosine threshold; 0.20 after sensitivity (0.30 falls back to argmax almost everywhere)")

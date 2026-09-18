@@ -146,7 +146,10 @@ def main() -> None:
     cfg = load_cfg(args.config)
     api_key, base_url, model = resolve_openai_settings(cfg.get("merge") or {})
     if not api_key and not args.dry_run:
-        raise SystemExit("Missing OPENAI_API_KEY")
+        raise SystemExit(
+            "Missing OPENAI_API_KEY. Copy .env.example to .env in the repository "
+            "root and set your own key (or export OPENAI_API_KEY)."
+        )
 
     pages_out = args.out_dir / "pages"
     pages_out.mkdir(parents=True, exist_ok=True)

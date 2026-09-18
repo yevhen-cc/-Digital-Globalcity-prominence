@@ -3,7 +3,7 @@
 
 Steps:
   extract → filter → contextual cluster → name → TopicScore
-  → visibility → three models (τ=0.20, no Exclusion)
+  → Visibility (online network effect) → three models (τ=0.20, no Exclusion)
 
 Does not overwrite other clustering or scoring run ids.
 """

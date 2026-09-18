@@ -16,8 +16,9 @@ pages
   → UMAP + HDBSCAN (no pre-set K)
   → name topics
   → rank-weighted city–topic scores S_{c,k}
+  → online network effect Visibility'_c
   → topic–dimension map M_{k,d} (cosine, τ = 0.20, no Exclusion text)
-  → city dimension scores vs official indices
+  → overall_adjusted = overall_S × Visibility'_c vs official indices
 ```
 
 | Item | Locked setting |
@@ -49,7 +50,14 @@ python -m venv .venv
 .venv/bin/pip install -r requirements.txt       # Linux / macOS
 ```
 
-LLM naming is optional (`OPENAI_API_KEY` in a local `.env`).
+Optional LLM topic naming / page translation uses **your** key:
+
+```bash
+copy .env.example .env      # Windows
+cp .env.example .env        # Linux / macOS
+```
+
+Then put `OPENAI_API_KEY` (and optionally `OPENAI_BASE_URL`, `OPENAI_MODEL`) in `.env`, or export them in the shell. Do not commit `.env`. Without a key, naming falls back to an offline rule.
 
 ## Smoke test
 
