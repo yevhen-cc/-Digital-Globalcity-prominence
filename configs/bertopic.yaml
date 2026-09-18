@@ -15,14 +15,15 @@ umap:
   metric: cosine
   random_state: 42
 
+# select_best_unit_clustering.py reads embedding_model, embedding_batch_size, and umap.
+# HDBSCAN min_cluster_size is swept on the CLI (--mcs-min/--mcs-max/--mcs-step).
+# The hdbscan, sweep, representation, and vectorizer blocks below are unused by that script.
 hdbscan:
-  # Locked scan selected mcs80_eom (~29 topics) on full_v2_sweep; 40/60 is finer
   min_cluster_size: 80
   cluster_selection_method: eom
   metric: euclidean
   prediction_data: true
 
-# Optional small sweep (set enabled: true). Best run by selection_score.
 sweep:
   enabled: false
   grid:

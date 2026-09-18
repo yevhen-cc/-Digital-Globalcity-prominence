@@ -6,8 +6,8 @@ Main path only. Parameters are in `../configs/`.
 | --- | --- | --- | --- |
 | Optional translate | `translate_pages_to_en.py` | translated pages | extract |
 | Extract units | `extract_units.py` | `units.jsonl` | filter |
-| Filter slogans | `filter_units_modobj.py` | `units_filtered_modobj.jsonl` | cluster |
-| Contextual HDBSCAN | `select_best_unit_clustering.py` | `occurrence_topics.jsonl`, `topics.json` | name, score |
+| Filter slogans | `filter_units_modobj.py` | `units_filtered_modobj.jsonl` (same folder as `units.jsonl`) | cluster `--units` |
+| Contextual HDBSCAN | `select_best_unit_clustering.py` (`--embed-field sentence --mask-cities --no-filter`) | `occurrence_topics.jsonl`, `topics.json` | name, score |
 | Name topics | `name_unit_topics_modobj.py` | `topics_named_modobj.csv` | score, three models |
 | City–topic scores | `score_city_topics_from_units.py` | `city_topic_scores.csv` | three models |
 | Online network effect | `score_city_visibility_by_source.py` | `city_visibility.csv` | three models (`--visibility`) |

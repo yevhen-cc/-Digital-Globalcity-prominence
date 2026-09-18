@@ -8,7 +8,9 @@ Optional LLM steps (translate, topic names) use **your** key: copy `.env.example
 
 ## 1. Pages
 
-JSONL, one object per line: `city_id`, `rank`, `url`, `text`, `language`, `corpus_source`.
+JSONL, one object per line: `city_id`, `city_name`, `rank`, `url`, `text`, `language`, `corpus_source`.
+
+`city_name` must match the official-score `city` column (e.g. `New York`). `corpus_source` is `en_crawl` or `local_language_crawl`; any other value is treated as English for the two-source blend.
 
 The paper corpus is not in this repository. A two-city toy set is in `data/sample/pages`.
 
@@ -27,7 +29,8 @@ python src/extract_units.py \
   --no-update-latest
 
 python src/filter_units_modobj.py \
-  --units impression_units/output/runs/en_plus_local_v1_translated/units.jsonl
+  --units impression_units/output/runs/en_plus_local_v1_translated/units.jsonl \
+  --out impression_units/output/runs/en_plus_local_v1_translated/units_filtered_modobj.jsonl
 
 python src/select_best_unit_clustering.py \
   --run-id unit_ctx_enlocal_tr_v1 \

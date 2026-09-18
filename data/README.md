@@ -26,7 +26,7 @@ Page JSONL schema (one object per line):
   "url": "https://example.org/london",
   "text": "Page body…",
   "language": "en",
-  "corpus_source": "en"
+  "corpus_source": "en_crawl"
 }
 ```
 

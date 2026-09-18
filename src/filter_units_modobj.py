@@ -13,7 +13,6 @@ from pathlib import Path
 from paths import REPO_ROOT as ROOT, PIPE_DIR as PIPE, SRC_DIR, CONFIGS_DIR, THREE_MODELS_DIR, CITIES_CSV, LEGACY_DIR, OFFICIAL_SCORES_DIR
 
 DEFAULT_IN = PIPE / "output" / "latest" / "units.jsonl"
-DEFAULT_OUT = PIPE / "output" / "units_filtered_modobj_v1.jsonl"
 
 EMPTY_HEAD = {
     "beautiful", "stunning", "spectacular", "picturesque", "scenic", "iconic",
@@ -92,8 +91,14 @@ def load_city_parts(rows: list[dict]) -> set[str]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--units", type=Path, default=DEFAULT_IN)
-    ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    ap.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Filtered JSONL. Default: units_filtered_modobj.jsonl next to --units.",
+    )
     args = ap.parse_args()
+    args.out = args.out or (args.units.parent / "units_filtered_modobj.jsonl")
 
     rows = []
     with args.units.open(encoding="utf-8") as f:

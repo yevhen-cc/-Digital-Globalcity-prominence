@@ -61,7 +61,10 @@ impression_units/
 # Local-only: figures, derived tables, lab notes, old/exploratory methods
 results/
 research/
-legacy/
+legacy/*
+!legacy/topic_dimension_mapping/
+legacy/topic_dimension_mapping/*
+!legacy/topic_dimension_mapping/run_topic_dimension_mapping.py
 context/
 # Ignore local lab directories. The non-English names below match folders that
 # exist only on the working copy and must not be published.
