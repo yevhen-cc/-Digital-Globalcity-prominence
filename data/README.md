@@ -1,12 +1,3 @@
----
-title: Data notes for the public repository
-created: 2026-09-17
-author: AI-assisted
-last_updated: 2026-09-17
-updated_by: AI-assisted
-status: active
----
-
 # Data
 
 ## In this repository

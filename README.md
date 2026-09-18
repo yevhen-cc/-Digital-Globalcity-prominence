@@ -21,15 +21,6 @@ pages
   → overall_adjusted = overall_S × Visibility'_c vs official indices
 ```
 
-| Item | Locked setting |
-| --- | --- |
-| Clustering run | `unit_ctx_enlocal_tr_v1` |
-| Selected model | `mcs20_eom` → 68 topics |
-| Embedding | `sentence-transformers/all-MiniLM-L6-v2` |
-| UMAP seed | 42 |
-| Mapping τ | 0.20 |
-| Exclusion in \(D_d\) | off (`--no-exclusion`) |
-
 ## Layout
 
 ```text
