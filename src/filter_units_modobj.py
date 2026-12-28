@@ -10,7 +10,7 @@ import json
 import re
 from collections import Counter
 from pathlib import Path
-from paths import REPO_ROOT as ROOT, PIPE_DIR as PIPE, SRC_DIR, CONFIGS_DIR, THREE_MODELS_DIR, CITIES_CSV, LEGACY_DIR, OFFICIAL_SCORES_DIR
+from paths import PIPE_DIR as PIPE
 
 DEFAULT_IN = PIPE / "output" / "latest" / "units.jsonl"
 
@@ -24,11 +24,12 @@ EMPTY_HEAD = {
 }
 EMPTY_TAIL = {
     "city", "cities", "capital", "capitals", "place", "places", "destination",
-    "destinations", "view", "views", "blend", "atmosphere", "experience",
-    "experiences", "life", "scene", "scenes", "culture", "hub", "hubs",
-    "area", "areas", "world", "thing", "things", "charm", "allure",
+    "destinations", "blend", "atmosphere", "experience",
+    "experiences", "life", "scene", "scenes", "culture",
+    "world", "thing", "things", "charm", "allure",
     "vibe", "vibes", "spirit", "character", "setting", "settings",
     "option", "options", "selection", "background", "consept", "concept",
+    "tourist", "tourists",
 }
 URBAN_OBJECT = {
     "street", "streets", "road", "roads", "alley", "lane", "square", "plaza",
@@ -47,7 +48,22 @@ URBAN_OBJECT = {
     "apartment", "apartments", "building", "buildings",
     "festival", "festivals", "baths", "sauna", "saunas",
     "architecture", "landmark", "landmarks",
+    "heritage", "planning", "development",
+    "transport", "transportation", "airport", "transit", "railway",
+    "center", "centre", "site", "sites",
+    "view", "views", "hub", "hubs", "area", "areas",
+    "art", "landscape", "relic", "relics", "monument", "monuments",
+    "infrastructure", "tourism", "town", "wall", "train", "bus",
+    "lane", "rail", "house", "terminal", "deck", "opera",
 }
+GOV_TOKENS = {
+    "bureau", "committee", "commission", "government", "consultative",
+    "corporation",
+}
+# "beautiful city" stays empty; these are real urban objects (cf. old town).
+CITY_OBJECT_HEADS = {"old", "ancient", "historic", "historical", "inner", "walled"}
+WEATHER_HEADS = {"rainy", "sunny", "humid", "tropical", "temperate"}
+WEATHER_TAILS = {"season", "day", "days", "weather"}
 
 
 def tokens(s: str) -> list[str]:
@@ -63,28 +79,39 @@ def is_boilerplate(text: str, city_parts: set[str]) -> bool:
         return True
     if any(p in w for p in city_parts if len(p) >= 4):
         return True
-    if w[-1] in EMPTY_TAIL:
+    city_object = w[-1] in {"city", "cities"} and w[0] in CITY_OBJECT_HEADS
+    if not city_object and (w[-1] in EMPTY_TAIL or (w[0] in EMPTY_HEAD and w[-1] not in URBAN_OBJECT)):
         return True
-    if w[0] in EMPTY_HEAD and w[-1] not in URBAN_OBJECT:
+    if any(j in w for j in GOV_TOKENS):
         return True
-    if w[0] in EMPTY_HEAD and w[-1] in EMPTY_TAIL:
+    if "municipal" in w and w[-1] not in URBAN_OBJECT:
+        return True
+    if w[0] in WEATHER_HEADS and w[-1] in WEATHER_TAILS:
+        return True
+    if w[-1] in {"room", "rooms", "insurance", "class", "year", "when", "where", "limited"}:
         return True
     junk = ("which", "called", "ensure", "united", "arab", "stock", "pictures")
     if any(j in w for j in junk):
         return True
     if w[0] == w[-1]:
         return True
+    if t == "ancient times":
+        return True
     return False
 
 
 def load_city_parts(rows: list[dict]) -> set[str]:
     parts: set[str] = set()
-    for r in rows[:50000]:
+    for r in rows:
         for raw in (r.get("city_id"), r.get("city_name")):
             if not raw:
                 continue
             parts.update(tokens(str(raw).replace("_", " ")))
-    parts -= {"new", "san", "los", "la", "de", "the", "el"}
+    parts -= {
+        "new", "san", "los", "la", "de", "the", "el",
+        "city", "town", "cape", "port", "saint", "santa", "fort", "mount",
+        "st", "las", "del", "da", "do",
+    }
     return parts
 
 

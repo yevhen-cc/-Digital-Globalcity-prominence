@@ -7,18 +7,19 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import sys
 from collections import Counter, defaultdict
+from itertools import chain
 from pathlib import Path
-from paths import REPO_ROOT as ROOT, PIPE_DIR as PIPE, SRC_DIR, CONFIGS_DIR, THREE_MODELS_DIR, CITIES_CSV, LEGACY_DIR, OFFICIAL_SCORES_DIR
+from paths import CITIES_CSV, CONFIGS_DIR, PIPE_DIR as PIPE
 
 import numpy as np
 
-sys.path.insert(0, str(SRC_DIR))
-
-from filter_units_modobj import is_boilerplate, load_city_parts  # noqa: E402
-from unit_ctx_common import (  # noqa: E402
+from filter_units_modobj import is_boilerplate, load_city_parts
+from page_type_filter import load_page_types, matched_page_type
+from unit_ctx_common import (
     MiniLMEncoder,
     build_embed_texts_for_units,
     encode_unit_mean_sentences,
@@ -30,15 +31,19 @@ from unit_ctx_common import (  # noqa: E402
 
 
 def hf_minilm_path(emb_name: str) -> Path:
-    cache = Path.home() / ".cache" / "huggingface" / "hub"
-    slug = "models--" + emb_name.replace("/", "--")
-    snaps = cache / slug / "snapshots"
-    if not snaps.exists():
-        raise FileNotFoundError(f"no local HF snapshot for {emb_name} under {snaps}")
-    cands = [p for p in snaps.iterdir() if p.is_dir()]
-    if not cands:
-        raise FileNotFoundError(f"empty snapshots for {emb_name}")
-    return sorted(cands, key=lambda p: p.stat().st_mtime, reverse=True)[0]
+    from huggingface_hub import snapshot_download, try_to_load_from_cache
+
+    local = Path(emb_name)
+    if local.is_dir():
+        return local.resolve()
+    cached = try_to_load_from_cache(emb_name, "model.safetensors")
+    if not isinstance(cached, str):
+        cached = try_to_load_from_cache(emb_name, "pytorch_model.bin")
+    if isinstance(cached, str) and (Path(cached).parent / "tokenizer_config.json").is_file():
+        return Path(cached).parent
+    return Path(snapshot_download(
+        emb_name, allow_patterns=["*.json", "*.txt", "*.safetensors", "pytorch_model.bin"]
+    ))
 
 
 def encode_local(docs: list[str], model_name: str, batch_size: int) -> np.ndarray:
@@ -49,6 +54,14 @@ def encode_local(docs: list[str], model_name: str, batch_size: int) -> np.ndarra
     return np.asarray(
         enc.encode(docs, batch_size=batch_size, show_progress_bar=True, normalize_embeddings=True)
     )
+
+
+def embedding_cache_key(docs: list[str], rows: list[dict], settings: dict) -> str:
+    digest = hashlib.sha256()
+    for item in chain((settings, docs), rows):
+        digest.update(json.dumps(item, sort_keys=True, ensure_ascii=False).encode("utf-8"))
+        digest.update(b"\n")
+    return digest.hexdigest()
 
 
 def write_trials_csv(path: Path, trials: list[dict]) -> None:
@@ -164,7 +177,20 @@ def main() -> None:
         default="mean5",
         help="for embed-field=sentence: modal sentence or mean of up to 5",
     )
+    ap.add_argument(
+        "--pages-dir",
+        type=Path,
+        default=None,
+        help="Translated pages dir; used with --drop-shell-pages.",
+    )
+    ap.add_argument(
+        "--drop-shell-pages",
+        action="store_true",
+        help="Drop hotel/flight/Commons/appstore/jobs/weather pages before clustering.",
+    )
     args = ap.parse_args()
+    if args.min_unit_freq < 1 or args.mcs_step < 1 or not 2 <= args.mcs_min <= args.mcs_max:
+        ap.error("Invalid unit frequency or HDBSCAN sweep range")
     if args.embed_field == "sentence" and not args.no_mask_cities:
         args.mask_cities = True
     if args.no_mask_cities:
@@ -176,6 +202,33 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     rows = load_units(args.units)
     n_in = len(rows)
+    shell_stats: dict = {}
+    if args.drop_shell_pages:
+        if args.pages_dir is None:
+            raise SystemExit("--drop-shell-pages requires --pages-dir")
+        page_types = load_page_types(args.pages_dir)
+        reasons: Counter[str] = Counter()
+        dropped_pages: set[str] = set()
+        kept: list[dict] = []
+        for r in rows:
+            pid = str(r.get("page_id") or "")
+            why = matched_page_type(page_types, pid)
+            if why:
+                reasons[why] += 1
+                dropped_pages.add(pid)
+                continue
+            kept.append(r)
+        rows = kept
+        shell_stats = {
+            "n_units_dropped_shell": int(sum(reasons.values())),
+            "n_pages_dropped_shell": len(dropped_pages),
+            "shell_drop_reasons": dict(reasons),
+        }
+        print(
+            f"drop shell pages: units {n_in}->{len(rows)} "
+            f"pages={shell_stats['n_pages_dropped_shell']} reasons={dict(reasons)}",
+            flush=True,
+        )
     if not args.no_filter:
         city_parts = load_city_parts(rows)
         rows = [r for r in rows if not is_boilerplate(r.get("unit_text") or "", city_parts)]
@@ -186,19 +239,40 @@ def main() -> None:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
     docs, freq, rows = unique_corpus(rows, args.min_unit_freq, None)
     print(f"occurrences in={n_in} kept={len(rows)} fit_unique={len(docs)} min_freq={args.min_unit_freq}", flush=True)
+    mcs_list = list(range(args.mcs_min, min(args.mcs_max, len(docs) - 1) + 1, args.mcs_step))
+    if not mcs_list:
+        raise SystemExit("Too few eligible units for the requested HDBSCAN sweep.")
+    if len(docs) <= int(cfg["umap"]["n_components"]) + 1 and cfg["umap"].get("init", "spectral") == "spectral":
+        raise SystemExit("Too few eligible units for spectral UMAP; use a larger corpus or adjust the clustering config.")
     (out_dir / "docs_order.json").write_text(json.dumps(docs, ensure_ascii=False), encoding="utf-8")
 
     emb_path = out_dir / "embeddings.npy"
     umap_path = out_dir / "umap_embeddings.npy"
     emb_meta_path = out_dir / "embed_meta.json"
+    cache_path = out_dir / "embedding_cache_key.txt"
+    snapshot = hf_minilm_path(cfg["embedding_model"])
+    cache_key = embedding_cache_key(docs, rows, {
+        "version": 1,
+        "model_snapshot": str(snapshot),
+        "config": cfg,
+        "embed_field": args.embed_field,
+        "sentence_pool": args.sentence_pool,
+        "mask_cities": args.mask_cities,
+        "cities": CITIES_CSV.read_text(encoding="utf-8-sig") if args.mask_cities and CITIES_CSV.is_file() else None,
+    })
+    reuse = (
+        cache_path.is_file() and cache_path.read_text(encoding="ascii") == cache_key
+        and emb_path.is_file() and umap_path.is_file() and emb_meta_path.is_file()
+    )
     emb_meta: dict = {}
-    if emb_path.exists() and np.load(emb_path).shape[0] == len(docs):
+    if reuse:
         print(f"reuse {emb_path}", flush=True)
         emb_hi = np.load(emb_path)
         emb_meta = json.loads(emb_meta_path.read_text(encoding="utf-8")) if emb_meta_path.exists() else {}
     else:
+        cache_path.unlink(missing_ok=True)
         batch = int(cfg.get("embedding_batch_size", 64))
-        model_name = cfg["embedding_model"]
+        model_name = str(snapshot)
 
         def _enc(texts, batch_size=batch):
             return encode_local(texts, model_name, batch_size)
@@ -242,16 +316,16 @@ def main() -> None:
     from umap import UMAP
 
     umap_cfg = dict(cfg["umap"])
-    if umap_path.exists() and np.load(umap_path).shape[0] == len(docs):
+    if reuse:
         print(f"reuse {umap_path}", flush=True)
         emb_lo = np.load(umap_path)
     else:
         print(f"UMAP once: {umap_cfg}", flush=True)
         emb_lo = UMAP(**umap_cfg).fit_transform(emb_hi)
         np.save(umap_path, emb_lo)
+        cache_path.write_text(cache_key, encoding="ascii")
 
     methods = ["eom", "leaf"]
-    mcs_list = list(range(args.mcs_min, args.mcs_max + 1, args.mcs_step))
     trials = []
     best = None
     table_path = out_dir / "model_selection_table.csv"
@@ -291,9 +365,15 @@ def main() -> None:
         "mask_cities": args.mask_cities,
         "sentence_pool": args.sentence_pool if args.embed_field == "sentence" else None,
         "embed_meta": emb_meta,
+        "embedding_snapshot": str(snapshot),
+        "embedding_cache_key": cache_key,
+        "umap": umap_cfg,
         "n_fit_unique": len(docs),
         "n_occurrences_kept": len(rows),
+        "n_occurrences_in": n_in,
         "filtered": not args.no_filter,
+        "drop_shell_pages": bool(args.drop_shell_pages),
+        "shell_stats": shell_stats,
         "selection_policy": best_row.get("score_formula"),
         "best": best_row,
         "runners_up": sorted(trials, key=lambda x: -x["selection_score"])[:8],
@@ -306,15 +386,17 @@ def main() -> None:
         json.dumps({"hdbscan": best_hp, "metrics": best_row}, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
+    if best_row["n_topics"] == 0:
+        raise SystemExit(f"No topics found; inspect the corpus and sweep in {table_path}.")
 
     export_topics(docs, best_labels, freq, out_dir)
-    remaining = [k for k in freq if k not in {d.lower() for d in docs}]
     unit_to_topic = {d.lower(): int(lb) for d, lb in zip(docs, best_labels)}
+    remaining = [k for k in freq if k not in unit_to_topic]
     if remaining:
         # Hapax: modal sentence (or bare unit) — avoid mean5 over tens of thousands of phrases.
         print(f"assign {len(remaining)} remaining unique units by nearest centroid...", flush=True)
         batch = int(cfg.get("embedding_batch_size", 64))
-        model_name = cfg["embedding_model"]
+        model_name = str(snapshot)
         if args.embed_field == "sentence":
             texts, _ = build_embed_texts_for_units(
                 remaining,
