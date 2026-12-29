@@ -5,14 +5,11 @@ and compare city scores with official ranks.
 """
 from __future__ import annotations
 
-import sys as _sys
-from pathlib import Path as _Path
-_sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))
-from paths import REPO_ROOT as ROOT, PIPE_DIR as PIPE, SRC_DIR, CONFIGS_DIR, THREE_MODELS_DIR, CITIES_CSV, LEGACY_DIR, OFFICIAL_SCORES_DIR
-
 import argparse
 import importlib.util
 import json
+import sys
+from collections.abc import Iterable
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -21,14 +18,14 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics.pairwise import cosine_similarity
 
-STEP6_DIR = LEGACY_DIR / "topic_dimension_mapping"
 HERE = Path(__file__).resolve().parent
-
-import sys
-
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
-from rank_mapping import official_rank_in_sample, quantile_map_score_to_ranks
+sys.path.insert(0, str(HERE.parent))
+from paths import LEGACY_DIR, OFFICIAL_SCORES_DIR, PIPE_DIR as PIPE  # noqa: E402
+from rank_mapping import official_rank_in_sample, quantile_map_score_to_ranks  # noqa: E402
+
+STEP6_DIR = LEGACY_DIR / "topic_dimension_mapping"
 
 GCIM_ORDINAL = {
     "1-S": 1,
@@ -244,7 +241,14 @@ def compute_S(city_topics: pd.DataFrame, mapping_m: pd.DataFrame, topic_ids: lis
 
 
 def attach_visibility_and_overall(s_df: pd.DataFrame, vis: pd.DataFrame, dims: list[dict]) -> pd.DataFrame:
-    merged = s_df.merge(vis[["city_id", "visibility_raw", "visibility_normalized"]], on="city_id", how="left")
+    merged = s_df.merge(
+        vis[["city_id", "visibility_raw", "visibility_normalized"]],
+        on="city_id", how="left", validate="one_to_one",
+    )
+    visibility = merged[["visibility_raw", "visibility_normalized"]]
+    invalid = ~np.isfinite(visibility).all(axis=1) | (visibility < 0).any(axis=1)
+    if invalid.any():
+        raise ValueError(f"Missing or invalid visibility for: {merged.loc[invalid, 'city_id'].tolist()}")
     dim_ids = [d["dimension_id"] for d in dims]
     weights = {d["dimension_id"]: float(d["weight"]) for d in dims}
     merged["overall_S"] = 0.0
@@ -262,26 +266,38 @@ def attach_visibility_and_overall(s_df: pd.DataFrame, vis: pd.DataFrame, dims: l
     return merged
 
 
-def load_official() -> dict[str, pd.DataFrame]:
-    survey = OFFICIAL_SCORES_DIR
-    ox = pd.read_csv(survey / "01_oxford_economics_gci_2025_50cities.csv")
-    ke = pd.read_csv(survey / "02_kearney_gci_gco_2025_50cities.csv")
-    gc = pd.read_csv(survey / "03_gcim_2025_50cities.csv")
-    for df in (ox, ke, gc):
+OFFICIAL_PREFIXES = {"oxford": "01_oxford", "kearney": "02_kearney", "gcim": "03_gcim"}
+
+
+def official_paths(directory: Path, model_ids: Iterable[str]) -> dict[str, Path]:
+    sources = {}
+    for model in model_ids:
+        prefix = OFFICIAL_PREFIXES[model]
+        hits = sorted(directory.glob(f"{prefix}*.csv"))
+        if len(hits) != 1:
+            raise ValueError(f"Expected one {prefix}*.csv in {directory}; found {[p.name for p in hits]}")
+        sources[model] = hits[0]
+    return sources
+
+
+def load_official(sources: dict[str, Path]) -> dict[str, pd.DataFrame]:
+    official = {model: pd.read_csv(path) for model, path in sources.items()}
+    for model, df in official.items():
         df.columns = [c.strip() for c in df.columns]
-    ox["official_overall_rank"] = pd.to_numeric(ox["overall_rank"], errors="coerce")
-    for col in ["economics_rank", "human_capital_rank", "quality_of_life_rank", "environment_rank", "governance_rank"]:
-        ox[col] = pd.to_numeric(ox[col], errors="coerce")
-    ke["official_overall_rank"] = pd.to_numeric(ke["gci_rank_2025"], errors="coerce")
-    gc["gcim_ordinal"] = gc["gcim_rating"].map(GCIM_ORDINAL)
-    gc["official_overall_rank"] = pd.to_numeric(gc["global_rank_in_top150"], errors="coerce")
-    return {"oxford": ox, "kearney": ke, "gcim": gc}
+        rank_col = {"oxford": "overall_rank", "kearney": "gci_rank_2025", "gcim": "global_rank_in_top150"}[model]
+        df["official_overall_rank"] = pd.to_numeric(df[rank_col], errors="coerce")
+        if model == "oxford":
+            for col in ["economics_rank", "human_capital_rank", "quality_of_life_rank", "environment_rank", "governance_rank"]:
+                df[col] = pd.to_numeric(df[col], errors="coerce")
+        elif model == "gcim":
+            df["gcim_ordinal"] = df["gcim_rating"].map(GCIM_ORDINAL)
+    return official
 
 
 def compare_model(model_id: str, scored: pd.DataFrame, official: pd.DataFrame, dims: list[dict]) -> tuple[pd.DataFrame, pd.DataFrame]:
     off = official.copy()
     off = off.rename(columns={"city": "city_name"})
-    df = scored.merge(off, on="city_name", how="left", suffixes=("", "_off"))
+    df = scored.merge(off, on="city_name", how="left", suffixes=("", "_off"), validate="one_to_one")
     metrics = []
 
     def add(kind, pred, official_rank, note=""):
@@ -307,7 +323,7 @@ def compare_model(model_id: str, scored: pd.DataFrame, official: pd.DataFrame, d
     add("visibility_only vs official_rank", df["pred_rank_visibility"], df["official_overall_rank"], "Baseline: visibility only")
 
     if model_id == "gcim":
-        add("overall_S vs gcim_rating_ordinal", df["pred_rank_S"], df["gcim_ordinal"], "1-S=1 ... 3-B=9; all 50 cities")
+        add("overall_S vs gcim_rating_ordinal", df["pred_rank_S"], df["gcim_ordinal"], "1-S=1 ... 3-B=9; matched ratings")
         add("overall_adjusted vs gcim_rating_ordinal", df["pred_rank_adjusted"], df["gcim_ordinal"], "")
         add("visibility_only vs gcim_rating_ordinal", df["pred_rank_visibility"], df["gcim_ordinal"], "")
 
@@ -360,12 +376,11 @@ def compare_model(model_id: str, scored: pd.DataFrame, official: pd.DataFrame, d
     return df[keep], pd.DataFrame(metrics)
 
 
-def refresh_official_comparisons(output_dir: Path, only: str) -> None:
+def refresh_official_comparisons(output_dir: Path, only: str, official_dir: Path | None = None) -> None:
     """Recompute official-rank tables from existing city_scores.csv (no remapping)."""
-    official = load_official()
-    model_ids = ["oxford", "kearney", "gcim"]
-    if only.strip():
-        model_ids = [x.strip() for x in only.split(",") if x.strip()]
+    model_ids = selected_models(only)
+    sources = official_paths(official_dir or OFFICIAL_SCORES_DIR, model_ids)
+    official = load_official(sources)
     all_metrics = []
     vis = None
     for model_id in model_ids:
@@ -413,12 +428,7 @@ def refresh_official_comparisons(output_dir: Path, only: str) -> None:
     if summary_path.exists():
         summary = json.loads(summary_path.read_text(encoding="utf-8"))
         summary["refresh_official_utc"] = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-        summary.setdefault("official_sources", {})
-        summary["official_sources"] = {
-            "oxford": "data/official_scores/01_oxford_economics_gci_2025_50cities.csv",
-            "kearney": "data/official_scores/02_kearney_gci_gco_2025_50cities.csv",
-            "gcim": "data/official_scores/03_gcim_2025_50cities.csv",
-        }
+        summary.setdefault("official_sources", {}).update({model: str(path) for model, path in sources.items()})
         summary["kearney_official_rank"] = "GCI 2025 (158 cities)"
         summary["headline_spearman"] = metrics_all.loc[
             metrics_all["comparison"].isin(
@@ -436,6 +446,14 @@ def refresh_official_comparisons(output_dir: Path, only: str) -> None:
             ["model", "comparison", "n", "spearman", "kendall", "top10_overlap"]
         ].to_string(index=False)
     )
+
+
+def selected_models(only: str) -> list[str]:
+    wanted = {name.strip() for name in only.split(",") if name.strip()} or OFFICIAL_PREFIXES.keys()
+    unknown = wanted - OFFICIAL_PREFIXES.keys()
+    if unknown:
+        raise SystemExit(f"Unknown model id: {sorted(unknown)}; choose from {list(OFFICIAL_PREFIXES)}")
+    return [model for model in OFFICIAL_PREFIXES if model in wanted]
 
 
 def main() -> None:
@@ -460,6 +478,12 @@ def main() -> None:
         help="city_visibility.csv from the Visibility step (online network effect Visibility'_c)",
     )
     parser.add_argument("--output-dir", type=Path, default=HERE / "output")
+    parser.add_argument(
+        "--official-dir",
+        type=Path,
+        default=OFFICIAL_SCORES_DIR,
+        help="Directory with 01_oxford / 02_kearney / 03_gcim official CSVs",
+    )
     parser.add_argument("--tau", type=float, default=0.20, help="Cosine threshold; 0.20 after sensitivity (0.30 falls back to argmax almost everywhere)")
     parser.add_argument("--top-n-dims", type=int, default=None)
     parser.add_argument("--embedding-model", type=str, default="sentence-transformers/all-MiniLM-L6-v2")
@@ -490,7 +514,7 @@ def main() -> None:
     parser.set_defaults(include_exclusion=False)
     args = parser.parse_args()
     if args.refresh_official:
-        refresh_official_comparisons(args.output_dir, args.only)
+        refresh_official_comparisons(args.output_dir, args.only, args.official_dir)
         return
 
     s6 = load_step6()
@@ -502,14 +526,10 @@ def main() -> None:
         ("kearney", HERE / "dimensions" / "kearney_gci.json", "Kearney Global Cities Index 2025"),
         ("gcim", HERE / "dimensions" / "gcim.json", "GCIM Mid 2025 (weights 30/30/25/15 are a research assumption)"),
     ]
-    if args.only.strip():
-        wanted = {x.strip() for x in args.only.split(",") if x.strip()}
-        unknown = wanted - {m[0] for m in all_models}
-        if unknown:
-            raise SystemExit(f"unknown model id: {sorted(unknown)}; choose from {[m[0] for m in all_models]}")
-        models = [m for m in all_models if m[0] in wanted]
-    else:
-        models = list(all_models)
+    wanted = selected_models(args.only)
+    models = [m for m in all_models if m[0] in wanted]
+    sources = official_paths(args.official_dir, wanted)
+    official = load_official(sources)
 
     print("Encoding topic explanations (once)...")
     explanations, _texts, topic_emb, encoder = build_topic_side(s6, args)
@@ -521,11 +541,6 @@ def main() -> None:
     city_topics.columns = [c.strip() for c in city_topics.columns]
     vis = pd.read_csv(args.visibility)
     vis.columns = [c.strip() for c in vis.columns]
-    official = load_official()
-    missing = [m[0] for m in models if m[0] not in official]
-    if missing:
-        raise SystemExit(f"official scores not in data/official_scores/: {missing}")
-
     all_metrics = []
     all_cities = []
 
@@ -626,11 +641,7 @@ def main() -> None:
             "kearney": "Business 30% + Human Capital 30% + Information 15% + Culture 15% + Political 10%",
             "gcim": "Economics 30% + Political 30% + Cultural+Tech 25% + Demographic 15%",
         },
-        "official_sources": {
-            "oxford": "data/official_scores/01_oxford_economics_gci_2025_50cities.csv",
-            "kearney": "data/official_scores/02_kearney_gci_gco_2025_50cities.csv",
-            "gcim": "data/official_scores/03_gcim_2025_50cities.csv",
-        },
+        "official_sources": {model: str(path) for model, path in sources.items()},
         "headline_spearman": metrics_all.loc[
             metrics_all["comparison"].isin(
                 [

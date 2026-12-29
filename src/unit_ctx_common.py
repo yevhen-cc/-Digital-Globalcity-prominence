@@ -64,7 +64,7 @@ def city_phrases_for_mask() -> list[str]:
     if CITIES_CSV.exists():
         with CITIES_CSV.open(encoding="utf-8-sig", newline="") as f:
             for row in csv.DictReader(f):
-                city = (row.get("City") or "").strip()
+                city = (row.get("City") or row.get("city_name") or "").strip()
                 if not city:
                     continue
                 phrases.append(city)

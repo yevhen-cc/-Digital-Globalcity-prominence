@@ -10,34 +10,69 @@ from __future__ import annotations
 
 import argparse
 import csv
+import math
+import unicodedata
 from collections import Counter
 from pathlib import Path
+
 from paths import REPO_ROOT as ROOT
 
 
+def fold_name(s: str) -> str:
+    raw = unicodedata.normalize("NFKD", s.casefold())
+    raw = "".join(c for c in raw if not unicodedata.combining(c))
+    return " ".join(raw.replace("_", " ").replace("–", "-").replace("—", "-").split())
 
-def name_to_id(name: str) -> str:
-    return (name or "").strip().replace(" ", "_")
+
+def iter_city_series(path: Path, *, wide_only: bool = False):
+    """Yield (city, values, times) with one timestamp per numeric observation."""
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        rows = [row for row in csv.reader(f) if any(cell.strip() for cell in row)]
+    header = [h.strip() for h in rows[0]] if rows else []
+    if len(header) < 2 or (wide_only and (len(header) < 3 or header[0].lower() not in {"time", "date"})):
+        raise ValueError(f"Invalid Trends CSV header in {path}")
+    cities = header[1:] if header[0].lower() in {"time", "date"} else header[1:2]
+    if wide_only and (not all(cities) or len({fold_name(c) for c in cities}) != len(cities)):
+        raise ValueError(f"Empty or duplicate city columns in {path}")
+    for j, city in enumerate(cities, 1):
+        times: list[str] = []
+        vals: list[float] = []
+        for rec in rows[1:]:
+            if len(rec) <= j or not rec[0].strip():
+                continue
+            try:
+                val = float(rec[j])
+            except ValueError:
+                continue
+            if math.isfinite(val) and val >= 0:
+                times.append(rec[0].strip())
+                vals.append(val)
+        if city and (vals or wide_only):
+            yield city, vals, times
 
 
-def read_series(path: Path) -> tuple[str, list[float], list[str]]:
-    text = path.read_text(encoding="utf-8-sig")
-    rows = list(csv.reader(line for line in text.splitlines() if line.strip()))
-    if not rows:
-        raise ValueError(f"empty {path}")
-    header = rows[0]
-    city = (header[1] if len(header) > 1 else path.stem).strip()
-    times: list[str] = []
-    vals: list[float] = []
-    for rec in rows[1:]:
-        if len(rec) < 2:
-            continue
-        times.append(rec[0].strip())
-        try:
-            vals.append(float(rec[1]))
-        except ValueError:
-            continue
-    return city, vals, times
+TRENDS_ALIASES = {
+    "frankfurt": "frankfurt am main",
+    "kuala lumpur": "federal territory of kuala lumpur",
+    "mecca": "makkah",
+    "osaka-kyoto": "osaka",
+    "st petersburg": "saint petersburg",
+    "taipei": "taipei city",
+    "tel aviv": "tel aviv-yafo",
+    "xian": "xi an",
+}
+
+
+def lookup_series(by_city: dict, name: str):
+    keys = [name.lower(), fold_name(name)]
+    alt = TRENDS_ALIASES.get(fold_name(name))
+    if alt:
+        keys.extend([alt, fold_name(alt)])
+    for key in keys:
+        rec = by_city.get(key)
+        if rec is not None:
+            return rec
+    return None
 
 
 def grain(times: list[str]) -> str:
@@ -60,44 +95,55 @@ def main() -> None:
     args = ap.parse_args()
 
     roster: dict[str, str] = {}
+    roster_names: dict[str, str] = {}
     with args.cities.open(encoding="utf-8-sig", newline="") as f:
         for row in csv.DictReader(f):
-            roster[row["city_name"].strip().lower()] = row["city_id"]
+            name = row.get("city_name") or row.get("City") or row.get("city") or ""
+            name = name.strip()
+            cid = (row.get("city_id") or name.replace(" ", "_")).strip()
+            if not name:
+                continue
+            roster[name.lower()] = cid
+            roster_names[cid] = name
 
     by_city: dict[str, dict] = {}
     for path in sorted(args.src.glob("*.csv")):
-        city, vals, times = read_series(path)
-        if not vals:
-            continue
-        key = city.lower()
-        rec = {
-            "city_name": city,
-            "n_points": len(vals),
-            "n_unique_dates": len({t[:10] for t in times}),
-            "grain": grain(times),
-            "t_first": times[0],
-            "t_last": times[-1],
-            "mean": sum(vals) / len(vals),
-            "median": sorted(vals)[len(vals) // 2],
-            "min": min(vals),
-            "max": max(vals),
-            "source_file": path.name,
-        }
-        prev = by_city.get(key)
-        if prev is None or rec["n_points"] > prev["n_points"]:
-            by_city[key] = rec
+        for city, vals, times in iter_city_series(path):
+            if not vals:
+                continue
+            rec = {
+                "city_name": city,
+                "n_points": len(vals),
+                "n_unique_dates": len({t[:10] for t in times}),
+                "grain": grain(times),
+                "t_first": times[0],
+                "t_last": times[-1],
+                "mean": sum(vals) / len(vals),
+                "median": sorted(vals)[len(vals) // 2],
+                "min": min(vals),
+                "max": max(vals),
+                "source_file": path.name,
+            }
+            for key in {city.lower(), fold_name(city)}:
+                prev = by_city.get(key)
+                if prev is None or rec["n_points"] > prev["n_points"]:
+                    by_city[key] = rec
 
     rows = []
     missing = []
+    seen_cid: set[str] = set()
     for name_l, cid in roster.items():
-        rec = by_city.get(name_l)
+        rec = lookup_series(by_city, name_l)
         if rec is None:
             missing.append(name_l)
             continue
+        if cid in seen_cid:
+            continue
+        seen_cid.add(cid)
         rows.append(
             {
                 "city_id": cid,
-                "city_name": rec["city_name"],
+                "city_name": roster_names.get(cid, rec["city_name"]),
                 "visibility_method": "trends_search_interest_mean",
                 "grain": rec["grain"],
                 "n_points": rec["n_points"],
@@ -112,6 +158,8 @@ def main() -> None:
                 "visibility_normalized": 0.0,
             }
         )
+    if not roster:
+        raise SystemExit(f"No cities in {args.cities}")
     if missing:
         raise SystemExit(f"no Trends file for cities: {missing}")
     vmax = max(r["visibility_raw"] for r in rows) or 1.0

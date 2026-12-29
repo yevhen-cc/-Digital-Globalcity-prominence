@@ -4,21 +4,22 @@ Method code for building a **shared topic space** from city web pages and mappin
 
 Repository: [https://github.com/yevhen-cc/-Digital-Globalcity-prominence](https://github.com/yevhen-cc/-Digital-Globalcity-prominence)
 
-This repository contains only the **main analysis path**. Plotting, derived tables, and exploratory variants are not included.
+This repository contains the **main analysis path**. The expanded experiment's corpus, city roster, benchmark tables, Trends downloads, and results are not included. The existing 50-city reference inputs and synthetic pages are retained.
 
 ## Method
 
 ```text
 pages
-  → extract adj+noun impression units
-  → drop slogan-like units
+  → translate non-English page text, retaining crawl provenance
+  → extract and normalize two-token impression units
+  → remove boilerplate units and shell pages
   → embed source sentences (MiniLM, city names masked)
   → UMAP + HDBSCAN (no pre-set K)
   → name topics
-  → rank-weighted city–topic scores S_{c,k}
-  → online network effect Visibility'_c
+  → rank-weighted city–topic scores S_{c,k}, with equal source blending
+  → calibrate Google Trends batches to an anchor and compute Visibility'_c
   → topic–dimension map M_{k,d} (cosine, τ = 0.20, no Exclusion text)
-  → overall_adjusted = overall_S × Visibility'_c vs official indices
+  → compare semantic, Visibility-only, and adjusted ranks with official indices
 ```
 
 ## Layout
@@ -30,7 +31,7 @@ configs/             # extraction rules and clustering YAML
 data/cities.csv      # 50-city list
 data/official_scores/  # 01 Oxford, 02 Kearney, 03 GCIM ranks for the 50 cities
 data/sample/         # tiny synthetic pages
-docs/PIPELINE.md     # commands
+docs/PIPELINE.md     # commands, input schemas, and reproducibility notes
 ```
 
 ## Install
@@ -50,13 +51,14 @@ cp .env.example .env        # Linux / macOS
 
 Then put `OPENAI_API_KEY` (and optionally `OPENAI_BASE_URL`, `OPENAI_MODEL`) in `.env`, or export them in the shell. Do not commit `.env`. Without a key, naming falls back to an offline rule.
 
-## Smoke test
+## Verify the method locally
 
 ```bash
-python src/extract_units.py --pages-dir data/sample/pages --run-id sample_v1 --no-update-latest
+python -m unittest discover -s tests -v
+python src/run_method_pipeline.py --pages-dir data/sample/pages --cities data/cities.csv --run-id sample_v1 --to-stage filter
 ```
 
-Full corpus commands: [docs/PIPELINE.md](docs/PIPELINE.md).
+The synthetic pages exercise extraction and filtering, not statistical replication. For the expanded workflow and the earlier 50-city baseline, see [docs/PIPELINE.md](docs/PIPELINE.md).
 
 ## Manuscript snippet
 

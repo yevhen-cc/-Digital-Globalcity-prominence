@@ -36,6 +36,12 @@ Desktop.ini
 # Large corpora, crawls, and model dumps
 data/corpus_*/
 data/analysis_ready*/
+data/new_data/
+data/cities_108.csv
+data/official_scores/*
+!data/official_scores/01_oxford_economics_gci_2025_50cities.csv
+!data/official_scores/02_kearney_gci_gco_2025_50cities.csv
+!data/official_scores/03_gcim_2025_50cities.csv
 data/google_trends/
 data/在线关注度/
 data/processed/
@@ -61,6 +67,8 @@ impression_units/
 # Local-only: figures, derived tables, lab notes, old/exploratory methods
 results/
 research/
+/tmp_*
+/_fill_si_mapping_tables.py
 legacy/*
 !legacy/topic_dimension_mapping/
 legacy/topic_dimension_mapping/*
@@ -110,6 +118,8 @@ src/bridge_named_topics_to_merged.py
 configs/dimensions.json
 src/export_chunk_keyword_topic_links.py
 src/build_trends_visibility_anchored.py
+src/export_alt_cluster_names.py
+src/run_en108_pipeline.py
 configs/doc_bertopic.yaml
 configs/dimensions.yaml
 src/three_models/output/

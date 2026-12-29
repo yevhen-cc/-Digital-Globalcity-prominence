@@ -17,7 +17,7 @@ import zipfile
 from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
-from paths import REPO_ROOT as ROOT, PIPE_DIR as PIPE, SRC_DIR, CONFIGS_DIR, THREE_MODELS_DIR, CITIES_CSV, LEGACY_DIR, OFFICIAL_SCORES_DIR
+from paths import CITIES_CSV, CONFIGS_DIR, PIPE_DIR as PIPE, REPO_ROOT as ROOT
 
 import yaml
 
@@ -47,6 +47,92 @@ BAD_ENDINGS = {
     "as",
     "is",
     "are",
+    "was",
+    "were",
+    "be",
+    "been",
+    "being",
+    "has",
+    "have",
+    "had",
+    "that",
+    "this",
+    "these",
+    "those",
+    "which",
+    "who",
+    "whom",
+    "than",
+    "then",
+    "also",
+    "such",
+    "into",
+    "over",
+    "under",
+    "about",
+    "after",
+    "before",
+    "between",
+    "through",
+    "their",
+    "they",
+    "them",
+    "more",
+    "most",
+    "very",
+    "when",
+    "where",
+    "limited",
+    "among",
+}
+# City-name parts that are also ordinary English place nouns / articles.
+# Blocking them globally (Mexico City, Cape Town, New York, …) drops "old town"
+# and "city wall" everywhere.
+GENERIC_CITY_PARTS = {
+    "city",
+    "town",
+    "new",
+    "san",
+    "los",
+    "las",
+    "la",
+    "el",
+    "de",
+    "del",
+    "da",
+    "do",
+    "st",
+    "saint",
+    "santa",
+    "cape",
+    "fort",
+    "mount",
+    "port",
+}
+
+# Fold last-token variants so clustering does not split the same object.
+LAST_TOKEN_FOLD = {
+    "transportation": "transport",
+    "centres": "center",
+    "centre": "center",
+    "centers": "center",
+    "galleries": "gallery",
+    "museums": "museum",
+    "spaces": "space",
+    "views": "view",
+    "buildings": "building",
+    "parks": "park",
+    "markets": "market",
+    "streets": "street",
+    "districts": "district",
+    "landmarks": "landmark",
+    "palaces": "palace",
+    "services": "service",
+    "areas": "area",
+    "stations": "station",
+    "towns": "town",
+    "walls": "wall",
+    "hubs": "hub",
 }
 
 
@@ -62,7 +148,7 @@ def load_city_names(csv_path: Path) -> set[str]:
 
     with csv_path.open(encoding="utf-8-sig", newline="") as f:
         for row in _csv.DictReader(f):
-            city = (row.get("City") or "").strip()
+            city = (row.get("City") or row.get("city_name") or "").strip()
             if not city:
                 continue
             parts = re.split(r"[\s_\-]+", city.lower())
@@ -87,6 +173,7 @@ def load_city_names(csv_path: Path) -> set[str]:
             "losangeles",
         }
     )
+    names -= GENERIC_CITY_PARTS
     return names
 
 
@@ -159,6 +246,9 @@ def extract_units_from_text(
     max_tokens: int,
 ) -> list[tuple[str, str]]:
     """Return list of (unit_text, source_sentence)."""
+    if not min_tokens <= 2 <= max_tokens:
+        raise ValueError("The extraction token range must include bigrams (2 tokens).")
+    invalid_tails = BAD_ENDINGS | city_tokens | blocked | shell_adj
     found: list[tuple[str, str]] = []
     seen_in_page: set[str] = set()
 
@@ -171,70 +261,36 @@ def extract_units_from_text(
             continue
         n = len(tokens)
         i = 0
-        while i < n:
-            tok = tokens[i]
-            # skip city tokens as unit heads
-            if tok in city_tokens or tok in blocked:
+        while i + 1 < n:
+            modifier, head = tokens[i], tokens[i + 1]
+            adj_noun = (
+                modifier in adj_set and modifier not in shell_adj
+                and head not in adj_set
+                and (head in noun_set or (head.isalpha() and len(head) >= 3))
+            )
+            noun_noun = modifier in noun_set and head in noun_set
+            if (
+                modifier in city_tokens or modifier in blocked or head in invalid_tails
+                or not (adj_noun or noun_noun)
+            ):
                 i += 1
                 continue
-
-            # Pattern 1: adj + noun (+ noun)
-            if tok in adj_set and tok not in shell_adj and i + 1 < n:
-                span = [tok]
-                j = i + 1
-                while j < n and len(span) < max_tokens:
-                    t2 = tokens[j]
-                    if t2 in BAD_ENDINGS or t2 in city_tokens or t2 in blocked or t2 in shell_adj:
-                        break
-                    # accept known nouns, or alphabetic content after adjective
-                    if t2 in noun_set or (t2.isalpha() and len(t2) >= 3 and t2 not in adj_set):
-                        span.append(t2)
-                        j += 1
-                        if len(span) >= 2 and j < n:
-                            nxt = tokens[j]
-                            if nxt in adj_set or nxt in city_tokens or nxt in BAD_ENDINGS:
-                                break
-                        continue
-                    break
-                if min_tokens <= len(span) <= max_tokens:
-                    last = span[-1]
-                    valid_end = (
-                        last not in BAD_ENDINGS
-                        and last not in adj_set
-                        and last not in shell_adj
-                        and last not in city_tokens
-                        and last not in blocked
-                        and (last in noun_set or (last.isalpha() and len(last) >= 3))
-                    )
-                    if valid_end:
-                        unit = " ".join(span)
-                        if unit not in seen_in_page and not any(
-                            c in unit.split() for c in city_tokens
-                        ):
-                            seen_in_page.add(unit)
-                            found.append((unit, sent[:240]))
-                        i = j
-                        continue
-
-            # Pattern 2: noun + noun
-            if tok in noun_set and i + 1 < n:
-                t2 = tokens[i + 1]
-                if (
-                    t2 in noun_set
-                    and t2 not in city_tokens
-                    and t2 not in blocked
-                    and tok not in city_tokens
-                    and t2 not in BAD_ENDINGS
-                ):
-                    unit = f"{tok} {t2}"
-                    if unit not in seen_in_page:
-                        seen_in_page.add(unit)
-                        found.append((unit, sent[:240]))
-                    i += 2
-                    continue
-
-            i += 1
+            unit = fold_unit_text(f"{modifier} {head}")
+            if unit not in seen_in_page and not city_tokens.intersection(unit.split()):
+                seen_in_page.add(unit)
+                found.append((unit, sent[:240]))
+            i += 2
     return found
+
+
+def fold_unit_text(unit: str) -> str:
+    parts = (unit or "").split()
+    if not parts:
+        return unit
+    last = LAST_TOKEN_FOLD.get(parts[-1], parts[-1])
+    if last != parts[-1]:
+        parts[-1] = last
+    return " ".join(parts)
 
 
 def main():

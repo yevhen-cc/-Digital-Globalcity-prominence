@@ -2,8 +2,9 @@
 # Pure-Python rules (no spaCy/NLTK required)
 
 min_chars_page: 300
+# Both capture patterns emit two-token units.
 min_tokens: 2
-max_tokens: 4
+max_tokens: 2
 
 # Seed adjectives commonly used in city-impression phrases.
 # Used only to build adj+noun units; bare adjectives are NOT emitted.
@@ -120,6 +121,18 @@ impression_adjectives:
   - tree-lined
   - well-preserved
   - fast-growing
+  - old
+  - night
+  - botanical
+  - national
+  - central
+  - wet
+  - business
+  - high-speed
+  - cycling
+  - observation
+  - bike
+  - light
 
 # Common content nouns / noun heads for noun+noun units
 # (kept short; pattern also accepts unknown alphabetic heads after adjectives)
@@ -217,6 +230,33 @@ content_nouns:
   - marina
   - campus
   - skyline
+  - town
+  - wall
+  - station
+  - stations
+  - train
+  - bus
+  - palace
+  - castle
+  - shrine
+  - alley
+  - lane
+  - canal
+  - relic
+  - relics
+  - ferry
+  - tram
+  - apartment
+  - synagogue
+  - monument
+  - monuments
+  - city
+  - rail
+  - house
+  - terminal
+  - deck
+  - clock
+  - opera
 
 shell_adjectives:
   - best
@@ -251,6 +291,9 @@ noise_phrases:
   - visuals sourced
   - royalty free
   - free stock
+  - wikimedia commons
+  - free media repository
+  - please refresh the page
 
 # Exact units to drop (too empty / not impression-like)
 blocked_units:
@@ -265,6 +308,27 @@ blocked_units:
   - downtown area
   - urban area
   - local government
+  - municipal government
+  - municipal committee
+  - municipal bureau
+  - municipal commission
+  - municipal party committee
+  - municipal corporation
+  - municipal science
+  - municipal level
+  - municipal party
+  - public security bureau
+  - public security
+  - ancient times
+  - expensive than
+  - affordable than
+  - wide selection
+  - night when
+  - digital limited
+  - business class
+  - academic year
+  - popular tourist
+  - medical insurance
 
 
 blocked_tokens:
@@ -283,3 +347,6 @@ blocked_tokens:
   - javascript
   - login
   - signup
+  - bureau
+  - committee
+  - commission

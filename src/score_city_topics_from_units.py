@@ -10,8 +10,8 @@ Optional two-source blend (--source-blend):
   equal            0.5 TS_en + 0.5 TS_loc if both sources have assigned pages
   effective_pages  n-weighted: (n_en TS_en + n_loc TS_loc) / (n_en + n_loc)
                    n = pages with at least one assigned unit
-Default remains mixed so old runs are unchanged. New en+local runs should pass
---source-blend effective_pages (recommended) or equal.
+The standalone default remains mixed for compatibility. The expanded pipeline
+uses equal blending.
 """
 from __future__ import annotations
 
@@ -23,7 +23,8 @@ import sys
 from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
-from paths import REPO_ROOT as ROOT, PIPE_DIR as PIPE, SRC_DIR, CONFIGS_DIR, THREE_MODELS_DIR, CITIES_CSV, LEGACY_DIR, OFFICIAL_SCORES_DIR
+from paths import PIPE_DIR as PIPE
+from page_type_filter import load_page_types, matched_page_type
 
 OUTPUT_ROOT = PIPE / "output" / "pipeline"
 
@@ -216,11 +217,24 @@ def main() -> None:
         default="mixed",
         help="mixed=one bag; equal=50/50 sources; effective_pages=weight by assigned pages",
     )
+    ap.add_argument(
+        "--pages-dir",
+        type=Path,
+        default=None,
+        help="Translated pages dir; used with --drop-shell-pages to read TITLE/text.",
+    )
+    ap.add_argument(
+        "--drop-shell-pages",
+        action="store_true",
+        help="Drop hotel listings, flights, Commons, app stores, jobs, weather shells.",
+    )
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     labels = load_labels(args.topics_named)
     topic_ids = sorted(labels)
+    if not topic_ids:
+        raise SystemExit("No named topics to score.")
     out_dir = OUTPUT_ROOT / "runs" / args.run_id / "03_city_topic_scores"
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -254,14 +268,39 @@ def main() -> None:
                 continue
             page_counts[pid][tid] += 1
 
+    page_types: dict[str, str | None] = {}
+    if args.drop_shell_pages:
+        if args.pages_dir is None:
+            raise SystemExit("--drop-shell-pages requires --pages-dir")
+        page_types = load_page_types(args.pages_dir)
+
     page_rows = []
     n_unassigned = 0
+    dropped_rows = []
+    drop_reason = Counter()
     for pid, meta in page_meta.items():
+        if args.drop_shell_pages:
+            why = matched_page_type(page_types, pid)
+            if why:
+                drop_reason[why] += 1
+                dropped_rows.append(
+                    {
+                        "page_id": pid,
+                        "city_id": meta["city_id"],
+                        "city_name": meta["city_name"],
+                        "corpus_source": meta["corpus_source"],
+                        "reason": why,
+                        "url": meta.get("url") or "",
+                    }
+                )
+                continue
         ctr = page_counts.get(pid) or Counter()
         total = sum(ctr.values())
         if total <= 0:
             n_unassigned += 1
             continue
+        if meta["rank"] < 1:
+            raise SystemExit(f"Expected a positive search rank for page {pid!r}; got {meta['rank']}")
         theta = {tid: ctr[tid] / total for tid in ctr}
         row = {
             "page_id": pid,
@@ -281,6 +320,17 @@ def main() -> None:
             row[f"theta_{tid}"] = round(theta.get(tid, 0.0), 6)
         page_rows.append(row)
 
+    if args.drop_shell_pages:
+        drop_path = out_dir / "pages_dropped_shell.csv"
+        with drop_path.open("w", encoding="utf-8-sig", newline="") as f:
+            w = csv.DictWriter(
+                f, fieldnames=["page_id", "city_id", "city_name", "corpus_source", "reason", "url"]
+            )
+            w.writeheader()
+            w.writerows(dropped_rows)
+
+    if not page_rows:
+        raise SystemExit("No retained pages with assigned topics; city-topic scores were not computed.")
     with (out_dir / "page_topic_weights.csv").open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(page_rows[0].keys()))
         w.writeheader()
@@ -408,6 +458,9 @@ def main() -> None:
         "n_pages_scored_en": len(en_pages),
         "n_pages_scored_loc": len(loc_pages),
         "n_pages_unassigned": n_unassigned,
+        "n_pages_dropped_shell": len(dropped_rows),
+        "shell_drop_reasons": dict(drop_reason),
+        "drop_shell_pages": bool(args.drop_shell_pages),
         "share_pages_multi": round(multi / len(page_rows), 4) if page_rows else None,
         "n_cities": len(city_ids),
         "n_cities_bilingual_scored": n_bilingual,
@@ -426,6 +479,7 @@ def main() -> None:
                 f"source_blend = `{report['source_blend']}`",
                 "",
                 f"- pages scored: {len(page_rows)} (en={len(en_pages)}, loc={len(loc_pages)})",
+                f"- pages dropped (shell): {len(dropped_rows)} {dict(drop_reason)}",
                 f"- pages unassigned: {n_unassigned}",
                 f"- multi-topic share: {report['share_pages_multi']}",
                 f"- cities: {len(city_ids)} (bilingual scored: {n_bilingual})",
